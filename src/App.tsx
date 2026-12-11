@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { setMusic, setVolumes, unlockAudio } from './audio/audio';
+import { initAudio, onAudioState, audioRunning, resumeAudio, setMusic, setVolumes } from './audio/audio';
 import { createGame } from './engine/game';
 import type { GameEvent, GameState, Settings } from './engine/types';
 import { THEME_BY_ID, THEMES, themeStyle } from './themes/themes';
@@ -36,20 +36,11 @@ export default function App() {
     if (screen !== 'game') setMusic(theme.music, 'menu');
   }, [screen, theme]);
 
-  // audio needs a user gesture
+  // audio needs a user gesture (listeners stay on: phones re-suspend audio in the background)
+  const [soundOn, setSoundOn] = useState(audioRunning());
   useEffect(() => {
-    const unlock = () => {
-      unlockAudio().then(() => setVolumes(prefs.music, prefs.sfx, prefs.muted));
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    initAudio();
+    return onAudioState(setSoundOn);
   }, []);
 
   const onStats = useCallback((fn: (s: Stats) => Stats) => {
@@ -105,6 +96,11 @@ export default function App() {
               <Learn onBack={() => setLearnOverlay(false)} initialTab="cards" />
             </div>
           </div>
+        )}
+        {!soundOn && !prefs.muted && (
+          <button className="sound-pill" onClick={() => resumeAudio()} title="Browsers start sound after your first tap">
+            🔈 Tap for sound
+          </button>
         )}
         {settingsOpen && <SettingsPanel prefs={prefs} onChange={setPrefs} onClose={() => setSettingsOpen(false)} />}
       </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sfx } from '../audio/audio';
+import { sfx, testSound } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
@@ -132,6 +132,9 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
         </Field>
         <Field label="Sound">
           <Seg value={prefs.muted ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Muted']]} onChange={(v) => set('muted', v === 'off')} />
+        </Field>
+        <Field label="Check sound" hint="On iPhone/iPad, sound plays even with the silent switch on. Turn up the media volume if you hear nothing.">
+          <button className="btn" onClick={() => testSound()}>🔊 Play test sound</button>
         </Field>
         <Field label="Animation speed" hint="Instant skips battle animations and shows a one-line result instead">
           <Seg<Speed> value={prefs.speed} options={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]} onChange={(v) => set('speed', v)} />

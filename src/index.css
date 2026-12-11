@@ -62,20 +62,44 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .card.askew { transform: rotate(-7deg); }
 
 .card-face { position: absolute; inset: 0; }
-.corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .95; font-weight: 700; }
-.corner.tl { top: 4px; left: 5px; }
-.corner.br { bottom: 4px; right: 5px; transform: rotate(180deg); }
-.corner .rk { font-size: calc(var(--w) * .2); }
-.corner .st { font-size: calc(var(--w) * .16); }
-.center { position: absolute; inset: 18% 12% 20%; display: grid; place-items: center; }
-.center .big { font-size: calc(var(--w) * .5); line-height: 1; grid-area: 1/1; opacity: .9; }
-.center .num { grid-area: 1/1; font-size: calc(var(--w) * .26); font-weight: 800; color: var(--card-bg); text-shadow: 0 0 2px currentColor; mix-blend-mode: normal; transform: translateY(2%); }
-.center:not(.glyph) .num { color: var(--card-bg); filter: none; }
-.center.glyph .big { font-size: calc(var(--w) * .55); }
-.center .mini-suit { position: absolute; bottom: -4%; right: 4%; font-size: calc(var(--w) * .16); }
+.card.face { container-type: inline-size; }
+.corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .95; font-weight: 700; min-width: calc(var(--w) * .14); }
+.corner.tl { top: calc(var(--w) * .045); left: calc(var(--w) * .05); }
+.corner.br { bottom: calc(var(--w) * .045); right: calc(var(--w) * .05); transform: rotate(180deg); }
+.corner .rk { font-size: calc(var(--w) * .17); letter-spacing: -.08em; }
+.corner .st { font-size: calc(var(--w) * .14); }
+
+/* centre: court/special glyphs and the Ace */
+.center { position: absolute; inset: 16% 18% 24%; display: grid; place-items: center; }
+.center .big { font-size: calc(var(--w) * .5); line-height: 1; grid-area: 1/1; opacity: .92; }
+.center.glyph .big { font-size: calc(var(--w) * .52); }
+.center .mini-suit { position: absolute; bottom: -4%; left: 50%; translate: -50% 0; font-size: calc(var(--w) * .13); opacity: .85; }
 .center.rank-00 .big, .center.rank-0 .big { font-size: calc(var(--w) * .32); letter-spacing: -.1em; }
-.ability { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 700 calc(var(--w) * .1)/1 var(--font-ui); color: var(--card-ink); opacity: .75; text-transform: uppercase; letter-spacing: .03em; padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-xs .card-face, .card-sm .ability { display: none; }
+.center.ace .big { font-size: calc(var(--w) * .46); }
+.ace-ring { grid-area: 1/1; width: calc(var(--w) * .62); aspect-ratio: 1; border-radius: 50%; border: calc(var(--w) * .018) solid currentColor; opacity: .28; box-shadow: inset 0 0 0 calc(var(--w) * .03) color-mix(in srgb, currentColor 12%, transparent); }
+
+/* number cards: traditional pip layouts */
+.center.pips { display: block; inset: 16.5% 32% 24%; }
+.center.pips .big.pip { position: absolute; font-size: calc(var(--w) * .17); line-height: 1; translate: -50% -50%; grid-area: auto; }
+.center.pips .pip.down { rotate: 180deg; }
+.center.pips.n1 .big.pip { font-size: calc(var(--w) * .26); }
+.center.pips.n2 .big.pip, .center.pips.n3 .big.pip { font-size: calc(var(--w) * .2); }
+.d20 { position: absolute; left: 50%; top: 82%; translate: -50% 0; font: 800 calc(var(--w) * .075)/1 var(--font-ui); letter-spacing: .04em; border: 1px solid currentColor; border-radius: 4px; padding: 1px 3px; opacity: .7; white-space: nowrap; }
+.center.compact { display: none; }
+
+/* ability name: its own strip between the corners, wraps instead of cutting off */
+.ability { position: absolute; left: calc(var(--w) * .2); right: calc(var(--w) * .2); bottom: calc(var(--w) * .05); height: calc(var(--w) * .2); display: flex; align-items: flex-end; justify-content: center; text-align: center; font: 700 max(7px, calc(var(--w) * .082))/1.05 var(--font-ui); color: var(--card-ink); opacity: .78; text-transform: uppercase; letter-spacing: .02em; overflow: hidden; }
+.ability span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* small cards (rows, piles, phones): one big suit with the rank above it, no label */
+@container (max-width: 74px) {
+  .center.pips, .ability { display: none; }
+  .center.compact { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; inset: 18% 14% 16%; }
+  .center.compact .c-rk { font-weight: 800; font-size: calc(var(--w) * .3); line-height: 1; letter-spacing: -.05em; }
+  .center.compact .big { font-size: calc(var(--w) * .34); }
+  .center { inset: 20% 14% 14%; }
+}
+.card-xs .card-face { display: none; }
 .card-sm .corner .rk { font-size: 11px; }
 .card-sm .corner .st { font-size: 9px; }
 
@@ -229,7 +253,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 /* ================= arena (hologram battles) ================= */
 .arena { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; pointer-events: auto; }
 .arena.compact { position: relative; inset: auto; width: 100%; min-height: 300px; z-index: 1; }
-.arena-backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.45), rgba(0,0,0,.8)); animation: fadeIn .3s; }
+.arena-backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.62), rgba(0,0,0,.86)); backdrop-filter: blur(3px) saturate(.7); animation: fadeIn .3s; }
+.arena.compact .arena-backdrop { backdrop-filter: none; }
 .arena-stage { position: relative; width: min(760px, 96vw); min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .arena.compact .arena-stage { min-height: 220px; width: 100%; transform: scale(.85); }
 .holo-floor { position: absolute; bottom: 30px; left: 10%; right: 10%; height: 60px; border-radius: 50%;
@@ -430,3 +455,10 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .game { grid-template-columns: minmax(0, 1fr); }
 .game > * { min-width: 0; }
 @media (max-width: 700px) { .opponents { align-items: flex-start; align-content: flex-start; } }
+
+/* sound status */
+.sound-pill { position: fixed; left: 12px; bottom: 12px; z-index: 400; background: var(--accent); color: var(--bg); border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: pulseT 1.6s infinite; }
+
+/* while a battle plays, the board steps back so the hologram reads cleanly */
+.game.arena-on .table-center, .game.arena-on .prompt-bar, .game.arena-on .my-row, .game.arena-on .me-head { opacity: 0; transition: opacity .25s; }
+.game .table-center, .game .prompt-bar, .game .my-row, .game .me-head { transition: opacity .25s; }

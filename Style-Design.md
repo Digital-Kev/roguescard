@@ -5,6 +5,14 @@
 - **Every card has a signature move**, driven by its attributes (§4).
 - **Themes are data.** One `ThemeSpec` per theme: CSS variables + face style + back pattern + hologram style + music preset. All art is made in code (CSS/SVG). No copied branded decks.
 - **Readable first.** The rank and suit corners are always legible at hand size; color is never the only signal (suits keep their shapes).
+
+### Card face layout (shared by all themes)
+- **Corners**: rank over suit, top‑left and (rotated) bottom‑right.
+- **2–10**: traditional pip layouts; pips in the lower half are upside‑down like a printed deck. **1 (Nat)** is one pip with a small "d20" tag; the **Ace** is one large suit inside a ring, so the two never look alike.
+- **J, Q, K, Jester, 0, 00**: one central glyph (themes may swap glyphs, e.g. Tarot numerals) with a small suit underneath.
+- **Ability name**: its own strip between the bottom corners, wrapping to two lines instead of being cut off.
+- **Small cards** (≤ 74 px wide: rows, piles, phone hands): pips and ability strip give way to a large rank above one suit, via a container query.
+- Suit symbols carry U+FE0E so phones never swap them for emoji. Unsuited cards (Jester, 00) use `--special-ink`, a deeper accent on light card stock.
 - **Respect the player's time.** Speed setting (Slow/Normal/Fast/Instant), Skip button, `prefers-reduced-motion` makes Instant the starting speed and stops decorative loops; the player's Speed choice wins after that.
 
 ## 2. Layout
@@ -105,7 +113,8 @@ The **Theme Gallery** shows all 20 with a sample hand, a card back and a live ho
 | Lose game | Lights dim, cards collapse, minor‑key sting |
 
 ## 5. Sound
-- All synthesized with Tone.js. Music and effects have separate volumes and a mute.
+- All synthesized with Tone.js. Music and effects have separate volumes and a mute, and run through a master compressor + limiter so they are loud enough on phone speakers.
+- **Starting sound**: browsers only allow audio after a tap/click/key. The game listens on every gesture type (a touch `pointerdown` does not count on phones), resumes audio whenever the phone suspended it, and asks iOS for media playback so the silent switch does not mute it. A "Tap for sound" pill shows until audio is running; Settings has a test sound.
 - **Music**: a generative loop per theme (chords + bass + arpeggio + light drums from the theme preset). It plays during the game and gets quieter during the arena. The menu uses a calmer variant.
 - **Effects**: shuffle (filtered noise riffle), deal/draw (short noise tick + pitch), place (thump), flip (swish), play (rising sweep), every special move (its own synth gesture), dice (clicky noise bursts), clash (metallic hit), win (major arpeggio), lose (falling minor), war (drum hit + low brass), slap (sharp noise crack), shuffle row, game won (fanfare), game lost (sting).
 

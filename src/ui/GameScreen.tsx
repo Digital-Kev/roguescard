@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { youText } from '../engine/text';
 import { sfx, setMusic } from '../audio/audio';
 import { decide } from '../engine/ai';
 import { CARD_INFO, cardName } from '../engine/cards';
@@ -108,7 +109,11 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       const meaningful = script.some((e) => e.type !== 'reshuffleDiscard');
       // A battle continuing after a decision (redirect, King swing, slap): show the attacker again.
       const b = state.battle;
-      if (b && meaningful && !script.some((e) => e.type === 'attack') && script.some((e) => e.type === 'reveal' || e.type === 'clash' || e.type === 'kingSwing')) {
+      if (b && meaningful && !script.some((e) => e.type === 'attack') && script.some((e) => ['reveal', 'clash', 'kingSwing', 'slap', 'outcome'].includes(e.type))) {
+        // and the defender's card face up again (after a slap the engine does not re-reveal it)
+        const defCard = state.players[b.defenderId].row[b.slot];
+        const movesOn = script.some((e) => e.type === 'reveal' || e.type === 'kingSwing' || e.type === 'redirect');
+        if (defCard && !movesOn) script.unshift({ type: 'reveal', playerId: b.defenderId, slot: b.slot, card: defCard });
         script.unshift({ type: 'attack', attackerId: b.attackerId, defenderId: b.defenderId, slot: b.slot, card: b.attackCard, zeroCard: b.zeroCard, isWar: true });
       }
       if (r.events.some((e) => e.type === 'reshuffleDiscard')) {
@@ -121,7 +126,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       } else {
         if (meaningful) {
           const line = battleSummary(r.events, state.players);
-          if (line) showToast(line);
+          if (line) showToast(youText(line));
         }
         commit(r.state);
       }
@@ -251,7 +256,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
     if (state.phase === 'over') return null;
     if (!myTurnPend) {
       const p = 'playerId' in pend ? state.players[(pend as { playerId: number }).playerId] : null;
-      return <span className="muted">{p ? `${p.name} is ${verb(pend.kind)}…` : ''}</span>;
+      return <span className="muted">{p ? youText(`${p.name} is ${verb(pend.kind)}…`) : ''}</span>;
     }
     const p = myTurnPend;
     const autoBtn = (
@@ -329,7 +334,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const target = state.settings.target === 'deck' ? 'until cards are gone' : `first to ${state.settings.target}`;
 
   return (
-    <div className={`game ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''}`} ref={rootRef}>
+    <div className={`game ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''} ${arena ? 'arena-on' : ''}`} ref={rootRef}>
       <header className="topbar">
         <button className="icon-btn" onClick={() => setMenuOpen(true)} title="Menu (Esc)">☰</button>
         <div className="scoreboard">
@@ -459,7 +464,7 @@ function battleSummary(events: GameEvent[], players: Player[]): string | null {
     } else if (e.type === 'war') parts.push(`WAR ×${e.depth}`);
     else if (e.type === 'outcome' && e.outcome !== 'tie') parts.push(e.fullDefense ? 'full defense' : { win: e.war ? 'war won' : 'attack wins', lose: e.war ? 'war lost' : 'defense holds', void: 'Nine Lives', tie: '' }[e.outcome]);
     else if (e.type === 'score') parts.push(`+${e.points} ${players[e.playerId].name}`);
-    else if (e.type === 'slap') parts.push(`${players[e.winnerId].name} ${players[e.winnerId].name === 'You' ? 'win' : 'wins'} the slap`);
+    else if (e.type === 'slap') parts.push(`${players[e.winnerId].name} wins the slap`);
     else if (e.type === 'queenSwitch') parts.push('Switch!');
     else if (e.type === 'redirect') parts.push(`Flip → ${players[e.toId].name}`);
   }
@@ -505,7 +510,7 @@ function GameOver({ state, onExit }: { state: GameState; onExit: () => void }) {
       <div className="panel">
         <div className="trophy">{humanWon ? '🏆' : '🂠'}</div>
         <h1>{humanWon ? 'Victory!' : 'Defeat'}</h1>
-        <p>{state.winners.map((w) => state.players[w].name).join(' & ')} win{state.winners.length > 1 ? '' : 's'} the game.</p>
+        <p>{youText(`${state.winners.map((w) => state.players[w].name).join(' & ')} win${state.winners.length > 1 ? '' : 's'} the game.`)}</p>
         <ol className="final-scores">
           {ranked.map((p) => <li key={p.id} className={state.winners.includes(p.id) ? 'w' : ''}><span>{p.name}</span><b>{p.score}</b></li>)}
         </ol>

@@ -1,5 +1,6 @@
 // Jack slap minigame. Two stacks flip a pair at a time; slap on a J, Jester or 8.
 import { useEffect, useRef, useState } from 'react';
+import { youText } from '../engine/text';
 import { sfx } from '../audio/audio';
 import type { Player, SlapSetup } from '../engine/types';
 import { CardView } from './CardView';
@@ -106,11 +107,11 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
         <div className="slap-piles">
           <div className="slap-pile">
             {pair ? <CardView key={`a${idx}`} card={pair.a} faceUp size="lg" className="slap-flip" /> : <CardView card={setup.pairs[0]?.a ?? null} faceUp={false} size="lg" />}
-            <small>{a.name}'s half</small>
+            <small>{youText(`${a.name}'s half`)}</small>
           </div>
           <div className="slap-pile">
             {pair ? <CardView key={`d${idx}`} card={pair.d} faceUp size="lg" className="slap-flip" /> : <CardView card={setup.pairs[0]?.d ?? null} faceUp={false} size="lg" />}
-            <small>{d.name}'s half</small>
+            <small>{youText(`${d.name}'s half`)}</small>
           </div>
           {hand && <div className={`slap-hand from-${hand}`}>✋</div>}
         </div>
@@ -118,7 +119,7 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
       </div>
       <div className="slap-status">
         {winner ? (
-          <b className="slap-win">{players[winner.id].name} wins the slap{winner.falseSlap ? ' — false slap by the other player!' : '!'}</b>
+          <b className="slap-win">{youText(`${players[winner.id].name} wins the slap`)}{winner.falseSlap ? ' — false slap by the other player!' : '!'}</b>
         ) : triggerShown ? (
           <b className="slap-now">SLAP NOW!</b>
         ) : (

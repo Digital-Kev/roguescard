@@ -10,7 +10,7 @@ export type Sfx =
   | 'm-JESTER' | 'm-A' | 'm-K' | 'm-Q' | 'm-J' | 'm-10' | 'm-9' | 'm-8' | 'm-7' | 'm-6' | 'm-5' | 'm-4'
   | 'm-3' | 'm-2' | 'm-1' | 'm-0' | 'm-00';
 
-let started = false;
+let started = false; // instruments built
 let musicVol: Tone.Volume | null = null;
 let sfxVol: Tone.Volume | null = null;
 let reverb: Tone.Reverb | null = null;
@@ -36,22 +36,26 @@ let parts: { dispose(): void }[] = [];
 let loop: Tone.Loop | null = null;
 
 function db(v: number): number {
-  return v <= 0.001 ? -Infinity : 20 * Math.log10(v) - 4;
+  return v <= 0.001 ? -Infinity : 20 * Math.log10(v);
 }
 
 function applyVolumes() {
   if (!musicVol || !sfxVol) return;
-  musicVol.volume.rampTo(muted ? -Infinity : db(musicLevel) - duck, 0.3);
-  sfxVol.volume.value = muted ? -Infinity : db(sfxLevel);
+  musicVol.volume.rampTo(muted ? -Infinity : db(musicLevel) - 2 - duck, 0.3);
+  sfxVol.volume.value = muted ? -Infinity : db(sfxLevel) + 2;
 }
 
-export async function unlockAudio() {
+/** Build the whole audio graph. Safe before the context is running; it just stays silent. */
+function build() {
   if (started) return;
   started = true;
-  await Tone.start();
-  reverb = new Tone.Reverb({ decay: 3, wet: 0.3 }).toDestination();
+  // master: gentle compression + limiter so everything is loud enough on phone speakers
+  const limiter = new Tone.Limiter(-1).toDestination();
+  const master = new Tone.Compressor({ threshold: -22, ratio: 3, attack: 0.01, release: 0.2 }).connect(limiter);
+  const makeup = new Tone.Gain(2.2).connect(master);
+  reverb = new Tone.Reverb({ decay: 3, wet: 0.3 }).connect(makeup);
   musicVol = new Tone.Volume(-12).connect(reverb);
-  sfxVol = new Tone.Volume(0).toDestination();
+  sfxVol = new Tone.Volume(0).connect(makeup);
   const sfxVerb = new Tone.Reverb({ decay: 1.2, wet: 0.15 }).connect(sfxVol);
   noiseFilter = new Tone.Filter(2000, 'bandpass').connect(sfxVol);
   noise = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0 } }).connect(noiseFilter);
@@ -64,11 +68,77 @@ export async function unlockAudio() {
   saw = new Tone.MonoSynth({ oscillator: { type: 'sawtooth' }, filter: { Q: 4 }, envelope: { attack: 0.01, decay: 0.3, sustain: 0.2, release: 0.3 }, filterEnvelope: { attack: 0.01, decay: 0.3, sustain: 0.3, baseFrequency: 300, octaves: 4 } }).connect(sfxVerb);
   saw.volume.value = -10;
   applyVolumes();
-  if (current && wantPlaying) startMusic();
 }
 
-export function isAudioReady() {
-  return started;
+// ------------------------------------------------------------ unlocking
+// Browsers only let audio start inside a user gesture. Phones do not count a touch
+// "pointerdown" as one, and iOS suspends audio again after the app is backgrounded,
+// so we keep listening on every gesture type and resume whenever audio is not running.
+
+const stateSubs = new Set<(running: boolean) => void>();
+let listening = false;
+
+export function audioRunning(): boolean {
+  return started && Tone.getContext().state === 'running';
+}
+
+/** Subscribe to audio on/off changes; returns an unsubscribe function. */
+export function onAudioState(fn: (running: boolean) => void): () => void {
+  stateSubs.add(fn);
+  return () => stateSubs.delete(fn);
+}
+
+function notify() {
+  const r = audioRunning();
+  stateSubs.forEach((fn) => fn(r));
+  if (r && current && wantPlaying && !playing) startMusic();
+}
+
+/** Call inside a user gesture handler (synchronously). */
+export function resumeAudio() {
+  try {
+    // iOS: play through the ringer/silent switch like a media app
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback';
+  } catch {
+    /* not supported */
+  }
+  const raw = Tone.getContext().rawContext as AudioContext;
+  if (raw.state !== 'running') {
+    raw.resume().then(notify, () => {});
+    // older iOS needs a sound started inside the gesture to unlock
+    try {
+      const src = raw.createBufferSource();
+      src.buffer = raw.createBuffer(1, 1, 22050);
+      src.connect(raw.destination);
+      src.start(0);
+    } catch {
+      /* ignore */
+    }
+  }
+  build();
+  notify();
+}
+
+/** Install permanent gesture listeners (once). */
+export function initAudio() {
+  if (listening) return;
+  listening = true;
+  const onGesture = () => {
+    if (!audioRunning()) resumeAudio();
+  };
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(ev, onGesture, { capture: true, passive: true });
+  }
+  const raw = Tone.getContext().rawContext as AudioContext;
+  raw.addEventListener?.('statechange', notify);
+  document.addEventListener('visibilitychange', notify);
+}
+
+/** Plays a short test chime (used by Settings). */
+export function testSound() {
+  resumeAudio();
+  sfx('win');
 }
 
 export function setVolumes(music: number, sfx: number, isMuted: boolean) {

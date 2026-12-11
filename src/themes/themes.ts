@@ -61,7 +61,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#0b2a1c', '--table': 'radial-gradient(ellipse at center, #1f6b45 0%, #134a2f 60%, #0b2a1c 100%)',
       '--card-bg': '#fbf8ef', '--card-ink': '#1b1b1b', '--card-border': '#d8d0bd', '--suit-red': '#c8102e', '--suit-black': '#161616',
-      '--accent': '#f2c14e', '--accent2': '#4ee1f2', '--ui-bg': 'rgba(6,30,18,.85)', '--ui-ink': '#f4efe0',
+      '--special-ink': '#b8860b', '--accent': '#f2c14e', '--accent2': '#4ee1f2', '--ui-bg': 'rgba(6,30,18,.85)', '--ui-ink': '#f4efe0',
       '--font-card': serif, '--font-ui': sans, '--radius': '10px',
       '--back': 'repeating-linear-gradient(45deg,#9b1c1c 0 6px,#7a1010 6px 12px)', '--back-border': '#fbf8ef',
     },
@@ -87,7 +87,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#2a0b12', '--table': 'radial-gradient(ellipse at center, #6b1a2b 0%, #3d0d18 70%, #22060c 100%)',
       '--card-bg': '#f3e9d2', '--card-ink': '#3b1d12', '--card-border': '#8a6a3a', '--suit-red': '#8b0f1f', '--suit-black': '#2b1a10',
-      '--accent': '#d8b26a', '--accent2': '#f0d9a8', '--ui-bg': 'rgba(40,8,16,.88)', '--ui-ink': '#f3e2c0',
+      '--special-ink': '#8a6420', '--accent': '#d8b26a', '--accent2': '#f0d9a8', '--ui-bg': 'rgba(40,8,16,.88)', '--ui-ink': '#f3e2c0',
       '--font-card': fancy, '--font-ui': fancy, '--radius': '12px',
       '--back': 'radial-gradient(circle at 50% 50%, #8b0f1f 0 20%, transparent 21%), repeating-linear-gradient(0deg,#5a0c18 0 4px,#6e1220 4px 8px)', '--back-border': '#d8b26a',
     },
@@ -100,7 +100,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#13233f', '--table': 'radial-gradient(circle at 20% 120%, #2f5d8a 0 20%, transparent 21%), radial-gradient(circle at 80% 120%, #2f5d8a 0 25%, transparent 26%), #1b3358',
       '--card-bg': '#f2e6cf', '--card-ink': '#1d2a44', '--card-border': '#1d2a44', '--suit-red': '#c2412d', '--suit-black': '#1d2a44',
-      '--accent': '#e0a33a', '--accent2': '#f2e6cf', '--ui-bg': 'rgba(18,30,55,.9)', '--ui-ink': '#f2e6cf',
+      '--special-ink': '#c4841c', '--accent': '#e0a33a', '--accent2': '#f2e6cf', '--ui-bg': 'rgba(18,30,55,.9)', '--ui-ink': '#f2e6cf',
       '--font-card': fancy, '--font-ui': sans, '--radius': '3px',
       '--back': 'repeating-radial-gradient(circle at 0 100%, #2f5d8a 0 6px, #f2e6cf 6px 8px, #1d2a44 8px 12px)', '--back-border': '#c2412d',
     },
@@ -126,7 +126,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1e140c', '--table': 'radial-gradient(circle at center, #4a3222 0%, #2a1b10 70%), #2a1b10',
       '--card-bg': '#e9d8b4', '--card-ink': '#3a2414', '--card-border': '#a8692e', '--suit-red': '#a3341e', '--suit-black': '#3a2414',
-      '--accent': '#d08a3c', '--accent2': '#7fd1c4', '--ui-bg': 'rgba(35,22,12,.9)', '--ui-ink': '#f0dcb4',
+      '--special-ink': '#a8641c', '--accent': '#d08a3c', '--accent2': '#7fd1c4', '--ui-bg': 'rgba(35,22,12,.9)', '--ui-ink': '#f0dcb4',
       '--font-card': "'Rockwell', " + serif, '--font-ui': "'Rockwell', " + serif, '--radius': '6px',
       '--back': 'repeating-conic-gradient(#a8692e 0 15deg, #6e4019 15deg 30deg)', '--back-border': '#d08a3c',
     },
@@ -152,7 +152,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1a1c2c', '--table': 'linear-gradient(#29366f 50%, #333c57 50%) 0 0/8px 8px, #29366f',
       '--card-bg': '#f4f4f4', '--card-ink': '#1a1c2c', '--card-border': '#1a1c2c', '--suit-red': '#b13e53', '--suit-black': '#1a1c2c',
-      '--accent': '#ffcd75', '--accent2': '#73eff7', '--ui-bg': 'rgba(26,28,44,.95)', '--ui-ink': '#f4f4f4',
+      '--special-ink': '#c9781f', '--accent': '#ffcd75', '--accent2': '#73eff7', '--ui-bg': 'rgba(26,28,44,.95)', '--ui-ink': '#f4f4f4',
       '--font-card': mono, '--font-ui': mono, '--radius': '0px',
       '--back': 'conic-gradient(#3b5dc9 25%, #41a6f6 0 50%, #3b5dc9 0 75%, #41a6f6 0) 0 0/12px 12px', '--back-border': '#1a1c2c',
     },
@@ -231,7 +231,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1c120a', '--table': 'radial-gradient(ellipse at 50% 30%, #6b4a2a 0%, #3a2614 55%, #1c120a 100%)',
       '--card-bg': 'radial-gradient(ellipse at 50% 35%, #f1dfb6 0%, #d6b98a 70%, #b8935e 100%)', '--card-ink': '#3a2210', '--card-border': '#b8862b', '--suit-red': '#8e1b1b', '--suit-black': '#2a1d12',
-      '--accent': '#d4a73a', '--accent2': '#fff0c2', '--ui-bg': 'rgba(28,18,10,.9)', '--ui-ink': '#f1dfb6',
+      '--special-ink': '#8f6516', '--accent': '#d4a73a', '--accent2': '#fff0c2', '--ui-bg': 'rgba(28,18,10,.9)', '--ui-ink': '#f1dfb6',
       '--font-card': "'Trajan Pro', " + fancy, '--font-ui': fancy, '--radius': '6px',
       '--back': 'radial-gradient(circle at 50% 40%, #fff0c2 0 6%, #d4a73a 7% 14%, transparent 15%), radial-gradient(ellipse at 50% 50%, #6b2a1a, #2a1208)', '--back-border': '#d4a73a',
     },
@@ -244,7 +244,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1a1410', '--table': 'radial-gradient(circle at 50% 50%, #3b2e22 0%, #1a1410 80%)',
       '--card-bg': '#e8d9b5', '--card-ink': '#2b2118', '--card-border': '#2b2118', '--suit-red': '#9a2a1a', '--suit-black': '#2b2118',
-      '--accent': '#c9a44c', '--accent2': '#6a8f8a', '--ui-bg': 'rgba(26,20,16,.92)', '--ui-ink': '#e8d9b5',
+      '--special-ink': '#8c6a1c', '--accent': '#c9a44c', '--accent2': '#6a8f8a', '--ui-bg': 'rgba(26,20,16,.92)', '--ui-ink': '#e8d9b5',
       '--font-card': fancy, '--font-ui': fancy, '--radius': '8px',
       '--back': 'radial-gradient(circle at 50% 50%, transparent 30%, #2b2118 31% 33%, transparent 34%), repeating-conic-gradient(#e8d9b5 0 10deg, #c9b48a 10deg 20deg)', '--back-border': '#2b2118',
     },
@@ -258,7 +258,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1e88e5', '--table': 'repeating-conic-gradient(from 0deg at 50% 50%, #1e88e5 0 10deg, #2196f3 10deg 20deg)',
       '--card-bg': 'linear-gradient(160deg, #ffffff 0 60%, #e3eefc 60%)', '--card-ink': '#111111', '--card-border': '#111111', '--suit-red': '#e53935', '--suit-black': '#111111',
-      '--accent': '#ffeb3b', '--accent2': '#ff5722', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#111111',
+      '--special-ink': '#f2b600', '--accent': '#ffeb3b', '--accent2': '#ff5722', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#111111',
       '--font-card': "'Arial Black', " + sans, '--font-ui': "'Arial Black', " + sans, '--radius': '12px',
       '--back': 'linear-gradient(160deg, #ff5722 0 55%, #e64a19 55%)', '--back-border': '#111111',
     },
@@ -284,7 +284,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#f3e9d2', '--table': 'radial-gradient(circle at 15% 20%, #e8a33d 0 6%, transparent 6.5%), radial-gradient(circle at 85% 75%, #2a9d8f 0 8%, transparent 8.5%), #efe3c8',
       '--card-bg': '#fbf5e6', '--card-ink': '#264653', '--card-border': '#264653', '--suit-red': '#e76f51', '--suit-black': '#264653',
-      '--accent': '#e9c46a', '--accent2': '#2a9d8f', '--ui-bg': 'rgba(251,245,230,.95)', '--ui-ink': '#264653',
+      '--special-ink': '#c4911f', '--accent': '#e9c46a', '--accent2': '#2a9d8f', '--ui-bg': 'rgba(251,245,230,.95)', '--ui-ink': '#264653',
       '--font-card': "'Futura', 'Century Gothic', " + sans, '--font-ui': "'Futura', 'Century Gothic', " + sans, '--radius': '20px',
       '--back': 'radial-gradient(circle at 50% 50%, #e9c46a 0 18%, transparent 19%), conic-gradient(#2a9d8f 0 25%, #e76f51 0 50%, #2a9d8f 0 75%, #e76f51 0)', '--back-border': '#264653',
     },
@@ -310,7 +310,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#fdfdf6', '--table': 'linear-gradient(90deg, transparent 60px, #f4a3a3 60px 62px, transparent 62px), repeating-linear-gradient(#fdfdf6 0 26px, #a8c8ee 26px 27px)',
       '--card-bg': '#ffffff', '--card-ink': '#2b2b2b', '--card-border': '#2b2b2b', '--suit-red': '#ff4d4d', '--suit-black': '#3a6df0',
-      '--accent': '#ffb000', '--accent2': '#3ac569', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#2b2b2b',
+      '--special-ink': '#e89400', '--accent': '#ffb000', '--accent2': '#3ac569', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#2b2b2b',
       '--font-card': kid, '--font-ui': kid, '--radius': '14px',
       '--back': 'repeating-linear-gradient(30deg, #ffb000 0 6px, transparent 6px 14px), repeating-linear-gradient(-30deg, #3ac569 0 6px, transparent 6px 14px), #fff',
       '--back-border': '#2b2b2b',
@@ -323,5 +323,6 @@ export const THEMES: ThemeSpec[] = [
 export const THEME_BY_ID: Record<string, ThemeSpec> = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
 export function themeStyle(t: ThemeSpec): Record<string, string> {
-  return { ...t.vars, '--holo-a': t.holo.a, '--holo-b': t.holo.b };
+  // always emit --special-ink so switching themes never leaves a stale value on <html>
+  return { '--special-ink': t.vars['--accent'], ...t.vars, '--holo-a': t.holo.a, '--holo-b': t.holo.b };
 }

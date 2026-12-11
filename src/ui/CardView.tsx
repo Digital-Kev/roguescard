@@ -24,7 +24,8 @@ interface Props {
 }
 
 function suitColor(card: Card): string {
-  if (!card.suit) return 'var(--accent)';
+  // unsuited specials (Jester, 00): theme accent, or a deeper shade on light card stock
+  if (!card.suit) return 'var(--special-ink, var(--accent))';
   return card.suit === 'H' || card.suit === 'D' ? 'var(--suit-red)' : 'var(--suit-black)';
 }
 
@@ -54,25 +55,75 @@ export function CardView({ card, faceUp, size = 'md', selected, targetable, dim,
   );
 }
 
+// Traditional pip positions for 1–10, as [x, y] fractions of the pip area.
+// Pips in the lower half are drawn upside-down, like a printed deck.
+const L = 0, M = 0.5, R = 1;
+const PIPS: Record<string, [number, number][]> = {
+  '1': [[M, 0.5]],
+  '2': [[M, 0], [M, 1]],
+  '3': [[M, 0], [M, 0.5], [M, 1]],
+  '4': [[L, 0], [R, 0], [L, 1], [R, 1]],
+  '5': [[L, 0], [R, 0], [M, 0.5], [L, 1], [R, 1]],
+  '6': [[L, 0], [R, 0], [L, 0.5], [R, 0.5], [L, 1], [R, 1]],
+  '7': [[L, 0], [R, 0], [M, 0.25], [L, 0.5], [R, 0.5], [L, 1], [R, 1]],
+  '8': [[L, 0], [R, 0], [M, 0.25], [L, 0.5], [R, 0.5], [M, 0.75], [L, 1], [R, 1]],
+  '9': [[L, 0], [R, 0], [L, 1 / 3], [R, 1 / 3], [M, 0.5], [L, 2 / 3], [R, 2 / 3], [L, 1], [R, 1]],
+  '10': [[L, 0], [R, 0], [M, 1 / 6], [L, 1 / 3], [R, 1 / 3], [L, 2 / 3], [R, 2 / 3], [M, 5 / 6], [L, 1], [R, 1]],
+};
+
+// U+FE0E asks for the plain text glyph, so iOS never swaps suits for emoji.
+const TEXT = '︎';
+
 function Face({ card, glyphs }: { card: Card; glyphs: Record<string, string> }) {
   const info = CARD_INFO[card.rank];
-  const sym = card.suit ? SUIT_SYMBOL[card.suit] : '';
+  const sym = card.suit ? SUIT_SYMBOL[card.suit] + TEXT : '';
   const color = suitColor(card);
   const label = card.rank === 'JESTER' ? '★' : card.rank;
   const special = ['K', 'Q', 'J', 'JESTER', '00', '0'].includes(card.rank);
-  const glyph = special ? glyphs[card.rank] : card.rank === 'A' ? sym || '★' : sym || '◆';
+  const pips = PIPS[card.rank];
+  let middle;
+  if (special) {
+    middle = (
+      <div className={`center glyph rank-${card.rank}`}>
+        <span className="big">{glyphs[card.rank]}</span>
+        {sym && <span className="mini-suit">{sym}</span>}
+      </div>
+    );
+  } else if (card.rank === 'A') {
+    middle = (
+      <div className="center ace rank-A">
+        <span className="ace-ring" />
+        <span className="big">{sym || '★'}</span>
+      </div>
+    );
+  } else {
+    middle = (
+      <>
+        <div className={`center pips n${card.rank}`}>
+          {pips.map(([x, y], i) => (
+            <span key={i} className={`big pip ${y > 0.5 ? 'down' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
+              {sym}
+            </span>
+          ))}
+          {card.rank === '1' && <span className="d20">d20</span>}
+        </div>
+        <div className={`center compact rank-${card.rank}`}>
+          <span className="c-rk">{card.rank}</span>
+          <span className="big">{sym}</span>
+        </div>
+      </>
+    );
+  }
   return (
     <div className="card-face" style={{ color }}>
       <div className="corner tl">
         <span className="rk">{label}</span>
         <span className="st">{sym}</span>
       </div>
-      <div className={`center ${special ? 'glyph' : ''} rank-${card.rank}`}>
-        <span className="big">{glyph}</span>
-        {!special && card.rank !== 'A' && <span className="num">{card.rank}</span>}
-        {special && sym && <span className="mini-suit">{sym}</span>}
+      {middle}
+      <div className="ability">
+        <span>{info.name}</span>
       </div>
-      <div className="ability">{info.name}</div>
       <div className="corner br">
         <span className="rk">{label}</span>
         <span className="st">{sym}</span>

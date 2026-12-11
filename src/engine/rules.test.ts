@@ -256,3 +256,15 @@ describe('turn flow', () => {
     expect(countCards(r2.state)).toBe(r2.state.totalCards);
   });
 });
+
+import { youText } from './text';
+describe('second-person text for the solo player', () => {
+  it('fixes verbs after "You" and leaves other names alone', () => {
+    expect(youText('You attacks Rook with K♠.')).toBe('You attack Rook with K♠.');
+    expect(youText('You is choosing an attack…')).toBe('You are choosing an attack…');
+    expect(youText('You wins the slap')).toBe('You win the slap');
+    expect(youText('You switches hands')).toBe('You switch hands');
+    expect(youText("You's half")).toBe('Your half');
+    expect(youText('Rook attacks You with 7♦.')).toBe('Rook attacks You with 7♦.');
+  });
+});

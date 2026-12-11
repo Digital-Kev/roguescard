@@ -1,5 +1,6 @@
 // Game state machine: createGame, apply(action), pending().
 import { buildDecks, cardName, decksFor, pointValue, printedValue } from './cards';
+import { youText } from './text';
 import { preCheck, resolveClash, type ClashCtx } from './battle';
 import { shuffle } from './rng';
 import type {
@@ -79,7 +80,8 @@ export function createGame(settings: Settings): { state: GameState; events: Game
   return { state: s, events };
 }
 
-function log(s: GameState, ev: Ev, text: string) {
+function log(s: GameState, ev: Ev, raw: string) {
+  const text = youText(raw);
   s.log.push(text);
   if (s.log.length > LOG_MAX) s.log.splice(0, s.log.length - LOG_MAX);
   ev.push({ type: 'log', text });
