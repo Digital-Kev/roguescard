@@ -113,7 +113,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#eef1f6', '--table': 'linear-gradient(160deg, #dfe6f1, #c9d4e6)',
       '--card-bg': '#ffffff', '--card-ink': '#22303f', '--card-border': '#ffffff', '--suit-red': '#ef476f', '--suit-black': '#26547c',
-      '--accent': '#06d6a0', '--accent2': '#ffd166', '--ui-bg': 'rgba(255,255,255,.92)', '--ui-ink': '#22303f',
+      '--accent-ink': '#04805f', '--title-ink': '#04805f', '--on-accent': '#0d2b22', '--accent': '#06d6a0', '--accent2': '#ffd166', '--ui-bg': 'rgba(255,255,255,.92)', '--ui-ink': '#22303f',
       '--font-card': sans, '--font-ui': sans, '--radius': '14px',
       '--back': 'linear-gradient(135deg, #26547c 0 50%, #ef476f 50% 100%)', '--back-border': '#ffffff',
     },
@@ -139,7 +139,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#f4efe7', '--table': 'radial-gradient(circle at 25% 30%, #f9d5e5 0 18%, transparent 40%), radial-gradient(circle at 75% 60%, #c9e4de 0 20%, transparent 45%), radial-gradient(circle at 50% 90%, #d6e4f0 0 20%, transparent 50%), #f7f2ea',
       '--card-bg': '#fffdf8', '--card-ink': '#4a4a5a', '--card-border': '#e9e1d4', '--suit-red': '#d97a8a', '--suit-black': '#5a6c8a',
-      '--accent': '#8bb8a8', '--accent2': '#e8a0b4', '--ui-bg': 'rgba(255,253,248,.9)', '--ui-ink': '#4a4a5a',
+      '--accent-ink': '#40705f', '--title-ink': '#40705f', '--on-accent': '#1d332b', '--accent': '#8bb8a8', '--accent2': '#e8a0b4', '--ui-bg': 'rgba(255,253,248,.9)', '--ui-ink': '#4a4a5a',
       '--font-card': "'Segoe Script', 'Brush Script MT', " + serif, '--font-ui': serif, '--radius': '16px',
       '--back': 'radial-gradient(circle at 30% 30%, #f9d5e5, transparent 60%), radial-gradient(circle at 70% 70%, #c9e4de, transparent 60%), #fffdf8', '--back-border': '#e9e1d4',
     },
@@ -218,7 +218,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#ffe3f1', '--table': 'radial-gradient(circle at 30% 20%, #ffd1ec, transparent 50%), radial-gradient(circle at 80% 80%, #c6f1ff, transparent 50%), #fff0f8',
       '--card-bg': 'linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,200,235,.45))', '--card-ink': '#6a2d5b', '--card-border': 'rgba(255,255,255,.9)', '--suit-red': '#ff3d7f', '--suit-black': '#3d7fff',
-      '--accent': '#ff7ac6', '--accent2': '#7ad8ff', '--ui-bg': 'rgba(255,255,255,.7)', '--ui-ink': '#6a2d5b',
+      '--accent-ink': '#b8287a', '--title-ink': '#b8287a', '--on-accent': '#4a1238', '--accent': '#ff7ac6', '--accent2': '#7ad8ff', '--ui-bg': 'rgba(255,255,255,.7)', '--ui-ink': '#6a2d5b',
       '--font-card': "'Arial Rounded MT Bold', " + sans, '--font-ui': "'Arial Rounded MT Bold', " + sans, '--radius': '18px',
       '--back': 'radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 10%, transparent 30%), linear-gradient(160deg, #ff7ac6, #7ad8ff)', '--back-border': 'rgba(255,255,255,.9)',
     },
@@ -258,7 +258,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#1e88e5', '--table': 'repeating-conic-gradient(from 0deg at 50% 50%, #1e88e5 0 10deg, #2196f3 10deg 20deg)',
       '--card-bg': 'linear-gradient(160deg, #ffffff 0 60%, #e3eefc 60%)', '--card-ink': '#111111', '--card-border': '#111111', '--suit-red': '#e53935', '--suit-black': '#111111',
-      '--special-ink': '#f2b600', '--accent': '#ffeb3b', '--accent2': '#ff5722', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#111111',
+      '--special-ink': '#f2b600', '--accent-ink': '#8a6100', '--on-accent': '#111111', '--accent': '#ffeb3b', '--accent2': '#ff5722', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#111111',
       '--font-card': "'Arial Black', " + sans, '--font-ui': "'Arial Black', " + sans, '--radius': '12px',
       '--back': 'linear-gradient(160deg, #ff5722 0 55%, #e64a19 55%)', '--back-border': '#111111',
     },
@@ -284,7 +284,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#f3e9d2', '--table': 'radial-gradient(circle at 15% 20%, #e8a33d 0 6%, transparent 6.5%), radial-gradient(circle at 85% 75%, #2a9d8f 0 8%, transparent 8.5%), #efe3c8',
       '--card-bg': '#fbf5e6', '--card-ink': '#264653', '--card-border': '#264653', '--suit-red': '#e76f51', '--suit-black': '#264653',
-      '--special-ink': '#c4911f', '--accent': '#e9c46a', '--accent2': '#2a9d8f', '--ui-bg': 'rgba(251,245,230,.95)', '--ui-ink': '#264653',
+      '--special-ink': '#c4911f', '--accent-ink': '#95620f', '--title-ink': '#95620f', '--on-accent': '#264653', '--accent': '#e9c46a', '--accent2': '#2a9d8f', '--ui-bg': 'rgba(251,245,230,.95)', '--ui-ink': '#264653',
       '--font-card': "'Futura', 'Century Gothic', " + sans, '--font-ui': "'Futura', 'Century Gothic', " + sans, '--radius': '20px',
       '--back': 'radial-gradient(circle at 50% 50%, #e9c46a 0 18%, transparent 19%), conic-gradient(#2a9d8f 0 25%, #e76f51 0 50%, #2a9d8f 0 75%, #e76f51 0)', '--back-border': '#264653',
     },
@@ -310,7 +310,7 @@ export const THEMES: ThemeSpec[] = [
     vars: {
       '--bg': '#fdfdf6', '--table': 'linear-gradient(90deg, transparent 60px, #f4a3a3 60px 62px, transparent 62px), repeating-linear-gradient(#fdfdf6 0 26px, #a8c8ee 26px 27px)',
       '--card-bg': '#ffffff', '--card-ink': '#2b2b2b', '--card-border': '#2b2b2b', '--suit-red': '#ff4d4d', '--suit-black': '#3a6df0',
-      '--special-ink': '#e89400', '--accent': '#ffb000', '--accent2': '#3ac569', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#2b2b2b',
+      '--special-ink': '#e89400', '--accent-ink': '#9a5a00', '--title-ink': '#9a5a00', '--on-accent': '#2b2b2b', '--accent': '#ffb000', '--accent2': '#3ac569', '--ui-bg': 'rgba(255,255,255,.95)', '--ui-ink': '#2b2b2b',
       '--font-card': kid, '--font-ui': kid, '--radius': '14px',
       '--back': 'repeating-linear-gradient(30deg, #ffb000 0 6px, transparent 6px 14px), repeating-linear-gradient(-30deg, #3ac569 0 6px, transparent 6px 14px), #fff',
       '--back-border': '#2b2b2b',
@@ -324,5 +324,7 @@ export const THEME_BY_ID: Record<string, ThemeSpec> = Object.fromEntries(THEMES.
 
 export function themeStyle(t: ThemeSpec): Record<string, string> {
   // always emit --special-ink so switching themes never leaves a stale value on <html>
-  return { '--special-ink': t.vars['--accent'], ...t.vars, '--holo-a': t.holo.a, '--holo-b': t.holo.b };
+  const a = t.vars['--accent'];
+  // defaults so switching themes never leaves a stale value on <html>
+  return { '--special-ink': a, '--accent-ink': a, '--title-ink': a, '--on-accent': t.vars['--bg'], ...t.vars, '--holo-a': t.holo.a, '--holo-b': t.holo.b };
 }
