@@ -250,7 +250,6 @@ export const THEMES: ThemeSpec[] = [
     },
     holo: { style: 'sigil', a: '#c9a44c', b: '#6a8f8a' },
     music: { bpm: 70, root: 'E2', scale: PHRYG, progression: [0, 1, 0, 6], lead: 'triangle', pad: 'amsine', bass: 'sine', drums: 'soft', swing: 0, arp: 'sparse', meter: 4, reverb: 0.6, bright: 1000 },
-    glyphs: { K: 'Ⅳ', Q: 'Ⅲ', J: 'Ⅰ', JESTER: '0', A: 'Ⅺ', '00': 'XX', '0': '∅' },
   },
   {
     id: 'cel', name: 'Cel‑Shaded', group: 'style',

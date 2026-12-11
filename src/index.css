@@ -61,12 +61,17 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .peek-badge { position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%); font: 700 8px/1 var(--font-ui); background: rgba(0,0,0,.6); color: #fff; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
 .card.askew { transform: rotate(-7deg); }
 
-.card-face { position: absolute; inset: 0; }
+/* the face is laid out inside the theme's frame: --w inside it is the face's own width */
+.card { --cardw: var(--w); }
+.card-face { position: absolute; inset: var(--frame); --w: calc(var(--cardw) - 2 * var(--frame)); }
 .card { container-type: inline-size; }
 .corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .95; font-weight: 700; min-width: calc(var(--w) * .14); }
+/* --frame: how far a theme's inner frame line sits inside the card; everything is laid out inside it */
+.card { --frame: 0px; }
 .corner.tl { top: calc(var(--w) * .045); left: calc(var(--w) * .05); }
 .corner.br { bottom: calc(var(--w) * .045); right: calc(var(--w) * .05); transform: rotate(180deg); }
 .corner .rk { font-size: calc(var(--w) * .17); letter-spacing: -.08em; }
+.corner .rk.two { font-size: calc(var(--w) * .15); letter-spacing: -.12em; }
 .corner .st { font-size: calc(var(--w) * .14); }
 
 /* centre: court/special glyphs and the Ace */
@@ -79,7 +84,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .ace-ring { grid-area: 1/1; width: calc(var(--w) * .54); aspect-ratio: 1; border-radius: 50%; border: calc(var(--w) * .018) solid currentColor; opacity: .28; box-shadow: inset 0 0 0 calc(var(--w) * .03) color-mix(in srgb, currentColor 12%, transparent); }
 
 /* number cards: traditional pip layouts */
-.center.pips { display: block; inset: 16.5% 32% 24%; }
+.center.pips { display: block; inset: 16.5% 32% 26.5%; }
 .center.pips .big.pip { position: absolute; font-size: calc(var(--w) * .17); line-height: 1; translate: -50% -50%; grid-area: auto; }
 .center.pips .pip.down { rotate: 180deg; }
 .center.pips.n1 .big.pip { font-size: calc(var(--w) * .26); }
@@ -94,7 +99,9 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 
 /* ability name: its own strip between the corners, wraps instead of cutting off */
 .ability { position: absolute; left: calc(var(--w) * .25); right: calc(var(--w) * .25); bottom: calc(var(--w) * .05); height: calc(var(--w) * .2); display: flex; align-items: flex-end; justify-content: center; text-align: center; font: 700 max(7px, calc(var(--w) * .082))/1.18 var(--font-ui); color: var(--card-ink); opacity: .78; text-transform: uppercase; letter-spacing: .02em; overflow: hidden; }
-.ability span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* words never split mid-word; a long word gets a smaller size instead */
+.ability span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.ability.long { font-size: max(6px, calc(var(--w) * .07)); letter-spacing: 0; }
 
 /* small cards (rows, piles, phones): one big suit with the rank above it, no label */
 @container (max-width: 74px) {

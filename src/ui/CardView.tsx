@@ -117,17 +117,23 @@ function Face({ card, glyphs }: { card: Card; glyphs: Record<string, string> }) 
   return (
     <div className="card-face" style={{ color }}>
       <div className="corner tl">
-        <span className="rk">{label}</span>
+        <span className={`rk ${label.length > 1 ? 'two' : ''}`}>{label}</span>
         <span className="st">{sym}</span>
       </div>
       {middle}
-      <div className="ability">
-        <span>{info.name}</span>
+      <div className={`ability ${isLongName(info.name) ? 'long' : ''}`}>
+        {/* non-breaking hyphen: "Double-O" never splits across lines */}
+        <span>{info.name.replace(/-/g, '\u2011')}</span>
       </div>
       <div className="corner br">
-        <span className="rk">{label}</span>
+        <span className={`rk ${label.length > 1 ? 'two' : ''}`}>{label}</span>
         <span className="st">{sym}</span>
       </div>
     </div>
   );
+}
+
+/** Names with a long word, or long overall, use the smaller label size so they fit on two lines. */
+function isLongName(name: string): boolean {
+  return name.length >= 12 || Math.max(...name.split(' ').map((w) => w.length)) >= 7;
 }
