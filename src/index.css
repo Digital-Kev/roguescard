@@ -253,7 +253,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 /* ================= arena (hologram battles) ================= */
 .arena { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; pointer-events: auto;
   --fig-h: clamp(104px, min(27vh, 46vw), 230px); --fig-w: calc(var(--fig-h) * .714); --dock-card: clamp(46px, min(8.5vh, 14vw), 84px); }
-.arena.compact { position: relative; inset: auto; width: 100%; min-height: 300px; z-index: 1; --fig-h: 120px; --dock-card: 44px; }
+.arena.compact { position: relative; inset: auto; width: 100%; min-height: 300px; z-index: 1; --fig-h: 100px; --dock-card: 40px; }
 .arena-backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.62), rgba(0,0,0,.86)); backdrop-filter: blur(3px) saturate(.7); opacity: 0; transition: opacity .35s; pointer-events: none; }
 .arena.docked .arena-backdrop { opacity: 1; }
 .arena.compact .arena-backdrop { backdrop-filter: none; }
@@ -297,16 +297,40 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .badge.strip { background: #777; color: #fff; }
 .badge.suit { background: var(--accent2); }
 .badge.rev { background: #fff; }
-.dice-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 180px; }
-.die { width: 34px; height: 34px; border-radius: 8px; background: #fff; color: #111; display: grid; place-items: center; font-weight: 900; position: relative; box-shadow: 0 0 10px var(--holo-a); }
-.die small { position: absolute; bottom: -12px; font-size: 8px; color: var(--holo-a); white-space: nowrap; }
-.die.rolling { animation: dieRoll .15s linear infinite; }
-.die.landed { animation: dieLand .35s cubic-bezier(.2,1.8,.4,1); }
-.die-d20 { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); border-radius: 0; }
-.die-high { background: gold; }
-.die-low { background: #9ad; }
+.dice-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 200px; margin-bottom: 12px; }
+.die { --dz: 32px; width: var(--dz); height: var(--dz); border-radius: 22%; background: var(--die-bg); color: #111; display: grid; place-items: center; font-weight: 900; position: relative; box-shadow: 0 0 10px var(--holo-a), inset 0 -3px 6px rgba(0,0,0,.18); }
+.die.slot { visibility: hidden; }
+.die.landed { animation: dieLand .3s ease-out; }
+.die small { position: absolute; bottom: -13px; font-size: 9px; color: var(--holo-a); white-space: nowrap; font-weight: 700; }
+.die, .tray-die { --die-bg: #fdfdfb; }
+.die-d20 { --die-bg: #e4d4ff; }
+.die-high { --die-bg: #ffd84a; }
+.die-low { --die-bg: #a9d2f2; }
+.die .num { font-size: calc(var(--dz) * .5); line-height: 1; }
+.pips { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 74%; height: 74%; }
+.pips i { display: block; margin: auto; width: 62%; height: 62%; border-radius: 50%; }
+.pips i.on { background: #1a1a1a; box-shadow: inset 0 1px 2px rgba(255,255,255,.25); }
+
+/* dice thrown into the arena */
+.dice-tray { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+.tray-die { --dz: clamp(40px, min(6.5vh, 10vw), 64px); position: absolute; left: 0; top: 0; width: var(--dz); height: var(--dz); opacity: 0; perspective: calc(var(--dz) * 6); transform-origin: 50% 50%; will-change: transform; }
+.tray-die .cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.tray-die .face { position: absolute; inset: 0; border-radius: 18%; background: var(--die-bg); color: #111; display: grid; place-items: center; font-weight: 900; backface-visibility: hidden; box-shadow: inset 0 0 0 2px rgba(0,0,0,.14), inset 0 -5px 9px rgba(0,0,0,.18), inset 0 4px 6px rgba(255,255,255,.6); }
+.tray-die .face .num { font-size: calc(var(--dz) * .46); line-height: 1; }
+.tray-die .face small { position: absolute; bottom: 6%; font-size: calc(var(--dz) * .16); opacity: .6; font-weight: 700; }
+.tray-die .f0 { transform: translateZ(calc(var(--dz) / 2)); }
+.tray-die .f1 { transform: rotateY(90deg) translateZ(calc(var(--dz) / 2)); }
+.tray-die .f2 { transform: rotateY(180deg) translateZ(calc(var(--dz) / 2)); }
+.tray-die .f3 { transform: rotateY(-90deg) translateZ(calc(var(--dz) / 2)); }
+.tray-die .f4 { transform: rotateX(90deg) translateZ(calc(var(--dz) / 2)); }
+.tray-die .f5 { transform: rotateX(-90deg) translateZ(calc(var(--dz) / 2)); }
+.tray-die .die-shadow { position: absolute; left: 8%; right: 8%; bottom: -16%; height: 26%; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.55), transparent 70%); z-index: -1; }
+.tray-die.side-atk .face { outline: 2px solid color-mix(in srgb, var(--holo-a) 70%, transparent); outline-offset: -2px; }
+.tray-die.side-def .face { outline: 2px solid color-mix(in srgb, var(--holo-b, var(--holo-a)) 70%, transparent); outline-offset: -2px; }
+.tray-die.landed .f0 { box-shadow: 0 0 14px var(--holo-a), inset 0 0 0 2px rgba(0,0,0,.14), inset 0 -5px 9px rgba(0,0,0,.18); }
+.arena.compact .tray-die { --dz: 26px; }
 @keyframes dieRoll { 50% { transform: rotate(90deg) scale(.9); } }
-@keyframes dieLand { from { transform: scale(1.6) rotate(-20deg); } }
+@keyframes dieLand { from { transform: scale(1.15); } }
 .clash-reason { margin-top: 10px; display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.55); color: #fff; padding: 5px 14px; border-radius: 999px; font-size: .85rem; animation: fadeIn .3s; }
 .result-tag { position: absolute; top: 4px; z-index: 6; font: 900 1.6rem/1 var(--font-card); letter-spacing: .08em; padding: 6px 18px; border-radius: 10px; animation: resultIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 .arena.compact .result-tag { font-size: 1rem; }
@@ -402,6 +426,9 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .slap-piles { position: relative; display: flex; gap: 20px; align-items: center; padding: 0 10px; }
 .slap-pile { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .slap-flip { animation: holoFlip .3s ease-out; }
+.slap-pile .card.slap-trigger { box-shadow: 0 0 0 4px var(--accent), 0 0 28px 6px var(--accent); animation: slapTrig .5s ease-in-out infinite alternate; }
+@keyframes slapTrig { to { box-shadow: 0 0 0 6px var(--accent), 0 0 40px 12px var(--accent); } }
+.slap-ready { font-size: 1.4rem; font-weight: 800; color: var(--accent-ink, var(--accent)); }
 .slap-hand { position: absolute; left: 50%; top: 50%; font-size: 110px; transform: translate(-50%, -50%); animation: handSlam .35s cubic-bezier(.5,0,.5,1.4) both; filter: drop-shadow(0 10px 10px #000); }
 .slap-hand.from-a { --sx: -300px; } .slap-hand.from-d { --sx: 300px; }
 @keyframes handSlam { from { transform: translate(calc(-50% + var(--sx)), -150%) rotate(-30deg) scale(1.6); } }
@@ -435,7 +462,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .tile-table .arena.compact .move-name, .tile-table .arena.compact .holo-floor { display: none; }
 .tile-table .arena.compact .battle-value { font-size: 1.1rem; }
 .tile-table .arena.compact .side-info { min-height: 0; margin-top: 0; }
-.tile-table .arena.compact .die { width: 22px; height: 22px; font-size: .7rem; }
+.tile-table .arena.compact .die { --dz: 20px; }
+.tile-table .arena.compact .die small { display: none; }
 .tile-table .arena.compact .clash-reason { display: none; }
 .tile-table .arena.compact .holo-name, .tile-table .arena.compact .move-name, .tile-table .arena.compact .vs { font-size: .7rem; }
 .tile-table .arena.compact .arena-stage { min-height: 0; }
@@ -585,3 +613,12 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 
 .arena .move-name { margin-top: 10px; }
 .arena .side-info { margin-top: 4px; }
+
+/* dice and values sit in reserved space under each fighter, so the stage never shifts
+   (the docked cards and holograms are placed by measuring the stage once) */
+.arena .holo { --info-h: 104px; padding-bottom: var(--info-h); }
+.arena .side-info { position: absolute; left: 50%; top: calc(100% - var(--info-h)); transform: translateX(-50%); width: max-content; max-width: 220px; min-height: 0; margin-top: 6px; }
+.arena.compact .holo { --info-h: 84px; }
+.arena.compact .die { --dz: 24px; }
+.tile-table .arena.compact .holo { --info-h: 30px; }
+.arena .holo-lane > .clash-reason { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: max-content; max-width: 94vw; margin-top: 4px; z-index: 2; }

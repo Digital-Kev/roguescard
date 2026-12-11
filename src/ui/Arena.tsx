@@ -9,6 +9,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { youText } from '../engine/text';
+import { DiceTray, DieFace, DieLabel, type TrayDie } from './DiceTray';
 import { sfx, duckMusic, type Sfx } from '../audio/audio';
 import { CARD_INFO } from '../engine/cards';
 import type { Card, ClashResult, ClashSide, GameEvent, Roll } from '../engine/types';
@@ -53,7 +54,6 @@ type Pos = { x: number; y: number; k: number };
 type Side = 'a' | 'd';
 type Fate = '' | 'dissolve' | 'grey';
 
-const DIE_LABEL: Record<Roll['die'], string> = { d6: 'd6', d20: 'd20', high: '8–15', low: '0–5' };
 const FEET = 160 / 168; // the figure's feet, as a fraction of its box height (viewBox 0 -8 120 168)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const T = (p: Pos) => `translate(${p.x}px, ${p.y}px) scale(${p.k})`;
@@ -80,6 +80,8 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
   const [defFx, setDefFx] = useState<string | null>(null);
   const [clash, setClash] = useState<ClashResult | null>(null);
   const [rollsShown, setRollsShown] = useState(false);
+  const [tray, setTray] = useState<{ dice: TrayDie[]; key: number } | null>(null);
+  const trayDone = useRef<(() => void) | null>(null);
   const [valuesShown, setValuesShown] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ text: string; kind: string } | null>(null);
@@ -367,6 +369,7 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
     };
 
     const resetDuel = () => {
+      setTray(null);
       setClash(null);
       setResult(null);
       setRollsShown(false);
@@ -494,9 +497,20 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
             await wait(300);
             const anyRolls = r.attacker.rolls.length + r.defender.rolls.length > 0;
             if (anyRolls) {
-              setRollsShown(true);
+              // the dice are thrown into the arena and bounce around before landing
+              const dice: TrayDie[] = [
+                ...r.attacker.rolls.map((roll, slot) => ({ roll, side: 'atk' as const, slot })),
+                ...r.defender.rolls.map((roll, slot) => ({ roll, side: 'def' as const, slot })),
+              ];
               s('dice');
-              await wait(950);
+              await new Promise<void>((res) => {
+                trayDone.current = res;
+                setTray({ dice, key: ++keyRef.current });
+              });
+              if (cancelled) return;
+              setRollsShown(true);
+              setTray(null);
+              await wait(200);
             }
             setValuesShown(true);
             await wait(480);
@@ -645,7 +659,7 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
             </div>
             <div className="card-anchor" ref={anchor.aCard} />
             {atkInfo && <div className="move-name">{atkInfo.move}</div>}
-            {clash && <SideInfo side={clash.attacker} rollsShown={rollsShown} valuesShown={valuesShown} />}
+            {clash && <SideInfo side={clash.attacker} sideKey="atk" rollsShown={rollsShown} valuesShown={valuesShown} />}
           </div>
           <div className="vs">VS</div>
           <div className={`holo def ${clash?.defender.stripped ? 'stripped' : ''}`}>
@@ -655,15 +669,15 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
             </div>
             <div className="card-anchor" ref={anchor.dCard} />
             {def && <div className="move-name">{CARD_INFO[def.card.rank].move}</div>}
-            {clash && <SideInfo side={clash.defender} rollsShown={rollsShown} valuesShown={valuesShown} />}
+            {clash && <SideInfo side={clash.defender} sideKey="def" rollsShown={rollsShown} valuesShown={valuesShown} />}
           </div>
+          {clash && valuesShown && (
+            <div className="clash-reason">
+              {clash.reverse && <span className="badge rev">⇄ Reverse</span>}
+              <span>{clash.reason}</span>
+            </div>
+          )}
         </div>
-        {clash && valuesShown && (
-          <div className="clash-reason">
-            {clash.reverse && <span className="badge rev">⇄ Reverse</span>}
-            <span>{clash.reason}</span>
-          </div>
-        )}
         {result && <div className={`result-tag r-${result}`}>{{ win: 'ATTACK WINS', lose: 'DEFENSE HOLDS', tie: 'TIE', void: 'NINE LIVES', fullDefense: 'FULL DEFENSE', warWin: 'WAR WON!', warLose: 'WAR LOST' }[result]}</div>}
         {pop && <div className="score-pop" key={pop}>{pop}</div>}
         {banner && <div className={`arena-banner b-${banner.kind}`}>{banner.text}</div>}
@@ -707,6 +721,8 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
         )}
       </div>
 
+      {tray && <DiceTray key={tray.key} dice={tray.dice} speed={speed} onSettled={() => trayDone.current?.()} />}
+
       {!compact && (
         <button className="skip-btn" onClick={finish}>
           Skip ⏭
@@ -716,14 +732,14 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0, r
   );
 }
 
-function SideInfo({ side, rollsShown, valuesShown }: { side: ClashResult['attacker']; rollsShown: boolean; valuesShown: boolean }) {
+function SideInfo({ side, sideKey, rollsShown, valuesShown }: { side: ClashResult['attacker']; sideKey: 'atk' | 'def'; rollsShown: boolean; valuesShown: boolean }) {
   return (
     <div className="side-info">
       {side.stripped && <span className="badge strip">ability removed</span>}
-      {rollsShown && side.rolls.length > 0 && (
+      {side.rolls.length > 0 && (
         <div className="dice-row">
           {side.rolls.map((r, i) => (
-            <Die key={i} roll={r} delay={i * 90} />
+            <Die key={i} roll={r} shown={rollsShown} slot={`${sideKey}-${i}`} />
           ))}
         </div>
       )}
@@ -733,24 +749,12 @@ function SideInfo({ side, rollsShown, valuesShown }: { side: ClashResult['attack
   );
 }
 
-function Die({ roll, delay }: { roll: Roll; delay: number }) {
-  const [v, setV] = useState<number | null>(null);
-  useEffect(() => {
-    let n = 0;
-    const [lo, hi] = { d6: [1, 6], d20: [1, 20], high: [8, 15], low: [0, 5] }[roll.die];
-    const id = setInterval(() => {
-      n++;
-      if (n > 9) {
-        setV(roll.value);
-        clearInterval(id);
-      } else setV(lo + Math.floor(Math.random() * (hi - lo + 1)));
-    }, 70 + delay / 10);
-    return () => clearInterval(id);
-  }, [roll, delay]);
+/** A landed die under its owner's value (the tray's dice glide into these slots). */
+function Die({ roll, shown, slot }: { roll: Roll; shown: boolean; slot: string }) {
   return (
-    <div className={`die die-${roll.die} ${v === roll.value ? 'landed' : 'rolling'}`} title={DIE_LABEL[roll.die]}>
-      <span>{v ?? '?'}</span>
-      <small>{DIE_LABEL[roll.die]}</small>
+    <div className={`die die-${roll.die} ${shown ? 'landed' : 'slot'}`} data-die-slot={slot}>
+      <DieFace die={roll.die} value={roll.value} />
+      <DieLabel die={roll.die} />
     </div>
   );
 }

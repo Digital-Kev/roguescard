@@ -105,7 +105,8 @@ Higher battle value wins (lower under Reverse). Equal values are a tie.
 - If no trigger card shows, they slap on the final card.
 - A slap on a non‑trigger card is a **false slap** and forfeits.
 - Afterwards the cards return to the draw pile, which is reshuffled.
-- A computer player's reaction time depends on difficulty: Easy about 900 ms, Normal about 650 ms, Hard about 450 ms.
+- When a person is playing, a "Get ready" pause comes first (about 1.8 s), then a new pair flips about every 1.2 s.
+- A computer player's reaction time after a trigger card shows depends on difficulty: Easy about 1.5 s, Normal about 1.1 s, Hard about 0.8 s (each varies a little). The trigger card glows.
 - In pass‑and‑play, each human gets their own slap key/zone (A / L, or the left/right tap zone).
 
 ## 7. Scoring
@@ -177,6 +178,7 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Q27 | Music **and** effects generated in code with Tone.js; sounds for every animation and action |
 | Q28 | Settings, stats and an unfinished game are saved in the browser |
 | Q29 | (Dec 2026, user) A Jack starts the slap minigame on defense too: e.g. a King attacks, a Jack is revealed, and the slap decides the battle. A King that wins the slap still gets its swing. |
+| Q30 | (Dec 2026, user) The slap game was too fast to beat the computer: slower flips, a ready pause, slower computer reactions, and the trigger card glows. |
 
 Defaults the grilling session didn't cover, decided during the build:
 - Captured cards go to the discard pile (the score is a number on the scoreboard).

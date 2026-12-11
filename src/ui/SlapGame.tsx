@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { youText } from '../engine/text';
 import { sfx } from '../audio/audio';
-import type { Player, SlapSetup } from '../engine/types';
+import type { Card, Player, SlapSetup } from '../engine/types';
 import { CardView } from './CardView';
 
 interface Props {
@@ -12,7 +12,10 @@ interface Props {
   onResult: (winnerId: number, falseSlap: boolean) => void;
 }
 
-const REACT = { easy: 900, normal: 650, hard: 450 };
+// Computer reaction once a trigger card shows (ms). Tuned so a person on a tablet can win.
+const REACT = { easy: 1500, normal: 1100, hard: 800 };
+/** Time before the first pair flips, so everyone is ready. */
+const READY_MS = 1800;
 
 export function SlapGame({ setup, players, speed, onResult }: Props) {
   const a = players[setup.attackerId];
@@ -25,8 +28,8 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
   const startedAt = useRef(0);
   const twoHumans = a.isHuman && d.isHuman;
   const anyHuman = a.isHuman || d.isHuman;
-  // humans need a fair pace; AI-only slaps can be quick
-  const flipMs = Math.max(anyHuman ? 520 : 150, (anyHuman ? 750 : 320) * Math.max(speed, 0.4));
+  // humans need time to see each pair; AI-only slaps can be quick
+  const flipMs = Math.max(anyHuman ? 900 : 150, (anyHuman ? 1200 : 320) * Math.max(speed, 0.4));
 
   const decide = (id: number, falseSlap: boolean) => {
     if (done.current) return;
@@ -51,9 +54,9 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
     const t = setTimeout(() => {
       setIdx((i) => i + 1);
       sfx('flip');
-    }, idx < 0 ? 900 : flipMs);
+    }, idx < 0 ? (anyHuman ? READY_MS : 600) : flipMs);
     return () => clearTimeout(t);
-  }, [idx, winner, setup.triggerIndex, flipMs]);
+  }, [idx, winner, setup.triggerIndex, flipMs, anyHuman]);
 
   // AI reactions once trigger shows
   useEffect(() => {
@@ -62,7 +65,7 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
     const timers: number[] = [];
     for (const p of [a, d]) {
       if (p.isHuman) continue;
-      const rt = REACT[p.difficulty] * (0.75 + Math.random() * 0.5);
+      const rt = REACT[p.difficulty] * (0.85 + Math.random() * 0.4);
       timers.push(window.setTimeout(() => slapBy(p.id), rt));
     }
     return () => timers.forEach(clearTimeout);
@@ -87,6 +90,8 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
   });
 
   const pair = idx >= 0 ? setup.pairs[idx] : null;
+  // light up the card to slap (both, when the last pair has no trigger)
+  const glow = (c: Card) => triggerShown && !winner && (!setup.hasTrigger || c.rank === 'J' || c.rank === 'JESTER' || c.rank === '8');
   const zone = (p: Player, side: 'a' | 'd') => (
     <button
       className={`slap-zone z-${side} ${p.isHuman ? 'human' : 'ai'} ${hand === side ? 'slapped' : ''}`}
@@ -106,11 +111,11 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
         {zone(a, 'a')}
         <div className="slap-piles">
           <div className="slap-pile">
-            {pair ? <CardView key={`a${idx}`} card={pair.a} faceUp size="lg" className="slap-flip" /> : <CardView card={setup.pairs[0]?.a ?? null} faceUp={false} size="lg" />}
+            {pair ? <CardView key={`a${idx}`} card={pair.a} faceUp size="lg" className={`slap-flip ${glow(pair.a) ? 'slap-trigger' : ''}`} /> : <CardView card={setup.pairs[0]?.a ?? null} faceUp={false} size="lg" />}
             <small>{youText(`${a.name}'s half`)}</small>
           </div>
           <div className="slap-pile">
-            {pair ? <CardView key={`d${idx}`} card={pair.d} faceUp size="lg" className="slap-flip" /> : <CardView card={setup.pairs[0]?.d ?? null} faceUp={false} size="lg" />}
+            {pair ? <CardView key={`d${idx}`} card={pair.d} faceUp size="lg" className={`slap-flip ${glow(pair.d) ? 'slap-trigger' : ''}`} /> : <CardView card={setup.pairs[0]?.d ?? null} faceUp={false} size="lg" />}
             <small>{youText(`${d.name}'s half`)}</small>
           </div>
           {hand && <div className={`slap-hand from-${hand}`}>✋</div>}
@@ -122,6 +127,8 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
           <b className="slap-win">{youText(`${players[winner.id].name} wins the slap`)}{winner.falseSlap ? ' — false slap by the other player!' : '!'}</b>
         ) : triggerShown ? (
           <b className="slap-now">SLAP NOW!</b>
+        ) : idx < 0 ? (
+          <span className="slap-ready">Get ready…</span>
         ) : (
           <span>Card {Math.max(0, idx + 1)} of {setup.pairs.length}{setup.hasTrigger ? '' : ' (no trigger cards left — slap the last one)'}</span>
         )}
