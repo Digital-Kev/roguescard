@@ -346,7 +346,7 @@ function Moves() {
 function Faq() {
   const qa: [string, string][] = [
     ['What beats a 10?', 'A 7, 4 or 00 removes its ability (then it is a plain 10). A defensive 9 voids the battle. A Zero to Hero combo beats everything. Another 10 ties.'],
-    ['Does a defending card use its ability?', 'Yes, unless it is attack-only (K, Q, J, 00, and a lone 0). The 9 and 6 only work on defense.'],
+    ['Does a defending card use its ability?', 'Yes, unless it is attack-only (K, Q, 00, and a lone 0). The 9 and 6 only work on defense. A defending Jack starts the slap game just like an attacking one.'],
     ['Do dice rolls change my score?', 'No. Dice only set the battle value. Points come from the printed value (10 and 00 have special scoring).'],
     ['What happens when two nullifiers meet (7 vs 4)?', 'They strip each other and the plain numbers fight.'],
     ['Who picks the next card in a war?', 'The attacker picks both the hand card and which face-down card to hit.'],

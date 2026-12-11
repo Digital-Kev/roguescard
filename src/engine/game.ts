@@ -2,6 +2,7 @@
 import { buildDecks, cardName, decksFor, pointValue, printedValue } from './cards';
 import { youText } from './text';
 import { preCheck, resolveClash, type ClashCtx } from './battle';
+import { nullify } from './priority';
 import { shuffle } from './rng';
 import type {
   Action, BattleContext, Card, ClashResult, GameEvent, GameState, Pending, Player, Settings, SlapSetup,
@@ -288,7 +289,7 @@ function engage(s: GameState, ev: Ev) {
     isWar: b.isWar,
     zeroCard: b.zeroCard,
     redirectAllowed: !b.isWar && !b.redirectUsed,
-    slapAllowed: !b.isWar && b.king !== 'done' && s.draw.length >= 2,
+    slapAllowed: !b.isWar && s.draw.length >= 2, // the King's second swing is a full battle, so a Jack there slaps too
   };
   const pre = preCheck(b.attackCard, d, ctx);
   if (pre.stage === 'redirect' && redirectOptions(s).length > 0) {
@@ -329,10 +330,12 @@ function doSlapResult(s: GameState, ev: Ev, winnerId: number, falseSlap: boolean
   shuffle(s, s.draw);
   ev.push({ type: 'shuffle', count: s.draw.length });
   const d = s.players[b.defenderId].row[b.slot]!;
-  const mk = (card: Card) => ({ card, base: printedValue(card.rank), value: printedValue(card.rank), rolls: [], ability: false, stripped: false, suitBonus: 0 });
+  // the Jack may be on either side; the other card keeps its own ability state (Queen switch, King swing)
+  const ab = nullify(b.attackCard, d, b.isWar);
+  const mk = (card: Card, ability: boolean, stripped: boolean) => ({ card, base: printedValue(card.rank), value: printedValue(card.rank), rolls: [], ability, stripped, suitBonus: 0 });
   const res: ClashResult = {
-    attacker: { ...mk(b.attackCard), ability: true },
-    defender: mk(d),
+    attacker: mk(b.attackCard, ab.aActive, ab.aStripped),
+    defender: mk(d, ab.dActive, ab.dStripped),
     reverse: false,
     outcome: winnerId === b.attackerId ? 'win' : 'lose',
     reason: 'Slap',

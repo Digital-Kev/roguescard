@@ -8,7 +8,7 @@ export type Stage =
   | 'nullify' // 7 / 4 / 00 strip the opponent's ability
   | 'tenWins' // an active 10 auto-wins (10 vs 10 ties)
   | 'redirect' // defender's 6 redirects the attack
-  | 'slap' // attacker's J starts the slap minigame
+  | 'slap' // an active J on either side starts the slap minigame
   | 'values'; // value effects, suit bonus, reverse, compare
 
 export const PRIORITY: Stage[] = ['zeroCombo', 'nineLives', 'nullify', 'tenWins', 'redirect', 'slap', 'values'];
@@ -21,7 +21,7 @@ export const ROLES: Record<Rank, RoleSet> = {
   A: { attack: true, defense: true },
   K: { attack: true, defense: false },
   Q: { attack: true, defense: false },
-  J: { attack: true, defense: false },
+  J: { attack: true, defense: true }, // slap on attack or defense (user decision, Dec 2026)
   '10': { attack: true, defense: true },
   '9': { attack: false, defense: true },
   '8': { attack: true, defense: true },

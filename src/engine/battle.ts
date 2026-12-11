@@ -44,7 +44,7 @@ export function preCheck(a: Card, d: Card, ctx: ClashCtx): PreCheck {
         if (ctx.redirectAllowed && abilities.dActive && d.rank === '6') return { stage, abilities };
         break;
       case 'slap':
-        if (ctx.slapAllowed && abilities.aActive && a.rank === 'J') return { stage, abilities };
+        if (ctx.slapAllowed && ((abilities.aActive && a.rank === 'J') || (abilities.dActive && d.rank === 'J'))) return { stage, abilities };
         break;
       case 'values':
         return { stage, abilities };

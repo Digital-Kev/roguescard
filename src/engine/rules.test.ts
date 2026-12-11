@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveClash, type ClashCtx } from './battle';
+import { preCheck, resolveClash, type ClashCtx } from './battle';
 import { pointValue } from './cards';
 import { apply, countCards, createGame, pending } from './game';
 import type { Card, GameState, Rank, Settings, Suit } from './types';
@@ -254,6 +254,49 @@ describe('turn flow', () => {
     const r2 = apply(r.state, { type: 'slapResult', winnerId: 0 });
     expect(r2.state.players[0].score).toBe(2);
     expect(countCards(r2.state)).toBe(r2.state.totalCards);
+  });
+
+  it('a defending Jack starts a slap too; a King that wins it still swings', () => {
+    const s = setupGame();
+    const a = force(s, 0, 'hand', 0, 'K', 'C');
+    force(s, 1, 'row', 1, 'J', 'C');
+    let r = apply(s, { type: 'attack', playerId: 0, cardId: a.id, targetId: 1, slot: 1 });
+    expect(r.state.phase).toBe('slap');
+    r = apply(r.state, { type: 'slapResult', winnerId: 0 });
+    const clash = r.events.find((e) => e.type === 'clash');
+    expect(clash?.type === 'clash' && clash.result.defender.ability).toBe(true);
+    expect(r.state.phase).toBe('kingSwing');
+    expect(countCards(r.state)).toBe(r.state.totalCards);
+  });
+
+  it('a defending Jack that wins the slap holds; the defender keeps the card', () => {
+    const s = setupGame();
+    const a = force(s, 0, 'hand', 0, 'Q', 'C');
+    force(s, 1, 'row', 0, 'J', 'C');
+    let r = apply(s, { type: 'attack', playerId: 0, cardId: a.id, targetId: 1, slot: 0 });
+    expect(r.state.phase).toBe('slap');
+    r = apply(r.state, { type: 'slapResult', winnerId: 1 });
+    const out = r.events.find((e) => e.type === 'outcome');
+    expect(out?.type === 'outcome' && out.outcome).toBe('lose');
+    // the Queen keeps her ability: the defender still switches hand and row
+    expect(r.events.some((e) => e.type === 'queenSwitch')).toBe(true);
+    expect(r.state.players[0].score).toBe(0);
+  });
+
+  it('a 7 or 00 silences a defending Jack: no slap', () => {
+    for (const rank of ['7', '00'] as Rank[]) {
+      const s = setupGame();
+      const a = force(s, 0, 'hand', 0, rank, rank === '00' ? null : 'C');
+      force(s, 1, 'row', 0, 'J', 'C');
+      const r = apply(s, { type: 'attack', playerId: 0, cardId: a.id, targetId: 1, slot: 0 });
+      expect(r.state.phase).not.toBe('slap');
+      expect(r.events.some((e) => e.type === 'clash')).toBe(true);
+    }
+  });
+
+  it('a defending Jack in a war is a plain 11', () => {
+    expect(preCheck(C('2'), C('J'), ctx({ isWar: true, slapAllowed: false })).stage).toBe('values');
+    expect(preCheck(C('2'), C('J'), ctx({ slapAllowed: true })).stage).toBe('slap');
   });
 });
 

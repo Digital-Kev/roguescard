@@ -268,7 +268,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       case 'setupPlace':
         return (
           <>
-            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5). Tip: 9, 10, Jester and 6 defend well.</span>
+            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5). Tip: 9, 10, Jester, 6 and J defend well.</span>
             <button className="btn primary" disabled={selected.length !== 5} onClick={() => dispatch({ type: 'setupPlace', playerId: viewer, cardIds: selected })}>Place face down</button>
             {autoBtn}
           </>

@@ -50,7 +50,7 @@ export function defenseScore(c: Card): number {
     // attack-only specials are weak on defense
     case 'K': return 9;
     case 'Q': return 8;
-    case 'J': return 7;
+    case 'J': return 10.5; // a defending Jack forces a slap: a coin flip even against big cards
     case '00': return 0;
     case '0': return 0.5;
     default: return printedValue(c.rank) * 0.8;

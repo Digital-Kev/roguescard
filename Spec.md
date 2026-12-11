@@ -58,7 +58,7 @@ This order lives in one place: `src/engine/priority.ts`.
 2. **9 on defense** (Nine Lives). The battle is void and nobody scores.
 3. **Nullifiers**: 7 (Neutral), 4 (Low Ball) and 00 (Double‑O, attack only) strip the opponent's ability. If both cards are nullifiers, both are stripped and the bare numbers fight.
 4. **10** (Ten Wins). The 10 wins automatically; 10 vs 10 is a tie.
-5. **Redirects and minigames**: 6 Flip (defense), J Slap (attack).
+5. **Redirects and minigames**: 6 Flip (defense), J Slap (attack or defense).
 6. **Value effects**: Jester, A, 8, 3, 2, 1, 00 rolls, 4's low ball on the opponent.
 7. **Suit bonus**: +2 battle value against the suit you beat (♥>♠>♦>♣>♥). Under Reverse it becomes −2, so it still helps.
 8. **Reverse** (5, or 3): the lower value wins.
@@ -84,7 +84,7 @@ Higher battle value wins (lower under Reverse). Equal values are a tie.
 | A | 14 | Ace | both | 14, or automatically 1 when Reverse is active. Always scores 14 points. |
 | K | 13 | Big Swing | attack | If the first battle is **won**, swing again at the slot to the left or right of the first target (attacker's choice; forced at the end of a row). It's a separate battle with all rules. If the first battle ties, a normal war starts and the swing is lost. |
 | Q | 12 | Switch | attack | Battles at 12. Afterwards (win or lose, but not in a war), the defender swaps their whole hand with their face‑down row and the row is shuffled. |
-| J | 11 | Slap | attack | Slap minigame (§6.1). The winner of the slap wins the battle. If the draw pile has fewer than 2 cards, it's a plain 11. |
+| J | 11 | Slap | both | Slap minigame (§6.1), whether the Jack attacks or defends. The winner of the slap wins the battle. If the draw pile has fewer than 2 cards, it's a plain 11. |
 | 10 | 10 | Ten Wins | both | Wins automatically. Scores the difference: \|10 − opponent's printed value\|. A 10 vs 10 is a tie. |
 | 9 | 9 | Nine Lives | defense | Battle void: the defender loses nothing, the card flips back down, and the row is shuffled. The attacker's card is discarded and nobody scores. On attack, it's a plain 9. |
 | 8 | 8 | Wild Card | both | Roll the high die (8–15) for the battle value. |
@@ -176,6 +176,7 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Q26 | 10 original "classic" themes + the user's 10 styles, all made in code |
 | Q27 | Music **and** effects generated in code with Tone.js; sounds for every animation and action |
 | Q28 | Settings, stats and an unfinished game are saved in the browser |
+| Q29 | (Dec 2026, user) A Jack starts the slap minigame on defense too: e.g. a King attacks, a Jack is revealed, and the slap decides the battle. A King that wins the slap still gets its swing. |
 
 Defaults the grilling session didn't cover, decided during the build:
 - Captured cards go to the discard pile (the score is a number on the scoreboard).
