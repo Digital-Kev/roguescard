@@ -6,7 +6,7 @@ import { CARD_INFO, cardName } from '../engine/cards';
 import { apply, pending, RuleError } from '../engine/game';
 import type { Action, Card, GameEvent, GameState, Pending, Player } from '../engine/types';
 import type { ThemeSpec } from '../themes/themes';
-import { Arena, ARENA_EVENTS } from './Arena';
+import { Arena, ARENA_EVENTS, type ArenaResume } from './Arena';
 import { CardView } from './CardView';
 import { useCardFlip } from './flip';
 import { confetti } from './particles';
@@ -28,7 +28,8 @@ type Target = { playerId: number; slot: number };
 
 export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats }: Props) {
   const [state, setState] = useState(initial);
-  const [arena, setArena] = useState<GameEvent[] | null>(null);
+  const [arena, setArena] = useState<{ script: GameEvent[]; resume: ArenaResume | null } | null>(null);
+  const [arenaDocked, setArenaDocked] = useState(false);
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [zeroOn, setZeroOn] = useState(false);
@@ -107,14 +108,13 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       }
       const script = r.events.filter((e) => ARENA_EVENTS.has(e.type));
       const meaningful = script.some((e) => e.type !== 'reshuffleDiscard');
-      // A battle continuing after a decision (redirect, King swing, slap): show the attacker again.
+      // A battle continuing after a decision (redirect, King swing, slap) starts on the stage
+      // with the attacker, and the defender too unless the script reveals a new one.
       const b = state.battle;
-      if (b && meaningful && !script.some((e) => e.type === 'attack') && script.some((e) => ['reveal', 'clash', 'kingSwing', 'slap', 'outcome'].includes(e.type))) {
-        // and the defender's card face up again (after a slap the engine does not re-reveal it)
-        const defCard = state.players[b.defenderId].row[b.slot];
-        const movesOn = script.some((e) => e.type === 'reveal' || e.type === 'kingSwing' || e.type === 'redirect');
-        if (defCard && !movesOn) script.unshift({ type: 'reveal', playerId: b.defenderId, slot: b.slot, card: defCard });
-        script.unshift({ type: 'attack', attackerId: b.attackerId, defenderId: b.defenderId, slot: b.slot, card: b.attackCard, zeroCard: b.zeroCard, isWar: true });
+      let resume: ArenaResume | null = null;
+      if (b && meaningful && !script.some((e) => e.type === 'attack')) {
+        const defCard = script.some((e) => e.type === 'reveal') ? null : state.players[b.defenderId].row[b.slot];
+        resume = { attackerId: b.attackerId, defenderId: b.defenderId, attackCard: b.attackCard, zeroCard: b.zeroCard, defCard };
       }
       if (r.events.some((e) => e.type === 'reshuffleDiscard')) {
         setRiffle(true);
@@ -122,7 +122,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       }
       if (meaningful && speed > 0) {
         nextState.current = r.state;
-        setArena(script);
+        setArena({ script, resume });
       } else {
         if (meaningful) {
           const line = battleSummary(r.events, state.players);
@@ -334,7 +334,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const target = state.settings.target === 'deck' ? 'until cards are gone' : `first to ${state.settings.target}`;
 
   return (
-    <div className={`game ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''} ${arena ? 'arena-on' : ''}`} ref={rootRef}>
+    <div className={`game ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''} ${arena && arenaDocked ? 'arena-on' : ''}`} ref={rootRef}>
       <header className="topbar">
         <button className="icon-btn" onClick={() => setMenuOpen(true)} title="Menu (Esc)">☰</button>
         <div className="scoreboard">
@@ -391,7 +391,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         </div>
         <div className="my-row">
           {me.row.map((c, i) => (
-            <div key={i} className="slot">
+            <div key={i} className="slot" data-row-slot={`${viewer}:${i}`}>
               {c ? (
                 <CardView card={c} faceUp={isRevealed(viewer, i)} peek={showMyHand && !isRevealed(viewer, i)} size="md"
                   targetable={ownRowTargetable && targetable({ playerId: viewer, slot: i })}
@@ -419,7 +419,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
       {toast && <div className="toast">{toast}</div>}
 
-      {arena && <Arena script={arena} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
+      {arena && <Arena script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
 
       {!arena && pend.kind === 'slap' && (
         <SlapGame setup={pend.setup} players={state.players} speed={speed} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
@@ -479,7 +479,7 @@ function Seat({ p, current, defending, isTargetable, onSlot, revealed, showHand 
   p: Player; current: boolean; defending: boolean; isTargetable: (slot: number) => boolean; onSlot: (slot: number) => void; revealed: (slot: number) => boolean; showHand: boolean;
 }) {
   return (
-    <div className={`seat ${current ? 'current' : ''} ${defending ? 'defending' : ''}`}>
+    <div className={`seat ${current ? 'current' : ''} ${defending ? 'defending' : ''}`} data-seat-pid={p.id}>
       <div className="seat-head">
         <span className="seat-name">{p.name}{p.isHuman ? ' 👤' : ''}</span>
         <span className="seat-score">{p.score}</span>
@@ -489,7 +489,7 @@ function Seat({ p, current, defending, isTargetable, onSlot, revealed, showHand 
       </div>
       <div className="seat-row">
         {p.row.map((c, i) => (
-          <div key={i} className="slot">
+          <div key={i} className="slot" data-row-slot={`${p.id}:${i}`}>
             {c ? (
               <CardView card={c} faceUp={revealed(i)} size="sm" targetable={isTargetable(i)} onClick={isTargetable(i) ? () => onSlot(i) : undefined} />
             ) : (

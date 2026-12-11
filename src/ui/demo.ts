@@ -36,6 +36,7 @@ export function demoScript(rank: Rank, seed = Date.now() % 100000): GameEvent[] 
     return ev;
   }
   if (rank === 'J') {
+    ev.push({ type: 'slapStart', setup: { attackerId: 0, defenderId: 1, pairs: [], triggerIndex: 0, hasTrigger: true } });
     ev.push({ type: 'slap', winnerId: 0, falseSlap: false });
     ev.push({ type: 'outcome', outcome: 'win', attackerId: 0, defenderId: 1, war: false });
     ev.push({ type: 'score', playerId: 0, points: printedValue(def.rank), total: 0, reason: '' });

@@ -37,6 +37,7 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ FLIP movement for every card (deal, draw, place, discard), with a "hand‑placed" arc
 - ☑ Shuffle and deal sequences, discard reshuffle
 - ☑ Hologram arena: per‑card attack moves, dice rolls, clash, win/lose/tie/war, slap
+- ☑ Hologram duel (Dec 2026): a character per card rises from the card, walks to the target on the table, flips it, and the two duel in the middle (swing/block/clash); Jack on attack or defense leads into the slap game
 - ☑ Game won/lost finales
 - ☑ Speed setting, skip, reduced motion
 

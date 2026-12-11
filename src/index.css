@@ -251,20 +251,25 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .final-scores li.w { background: var(--accent); color: var(--on-accent, var(--bg)); }
 
 /* ================= arena (hologram battles) ================= */
-.arena { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; pointer-events: auto; }
-.arena.compact { position: relative; inset: auto; width: 100%; min-height: 300px; z-index: 1; }
-.arena-backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.62), rgba(0,0,0,.86)); backdrop-filter: blur(3px) saturate(.7); animation: fadeIn .3s; }
+.arena { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; pointer-events: auto;
+  --fig-h: clamp(104px, min(27vh, 46vw), 230px); --fig-w: calc(var(--fig-h) * .714); --dock-card: clamp(46px, min(8.5vh, 14vw), 84px); }
+.arena.compact { position: relative; inset: auto; width: 100%; min-height: 300px; z-index: 1; --fig-h: 120px; --dock-card: 44px; }
+.arena-backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.62), rgba(0,0,0,.86)); backdrop-filter: blur(3px) saturate(.7); opacity: 0; transition: opacity .35s; pointer-events: none; }
+.arena.docked .arena-backdrop { opacity: 1; }
 .arena.compact .arena-backdrop { backdrop-filter: none; }
-.arena-stage { position: relative; width: min(760px, 96vw); min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.arena.compact .arena-stage { min-height: 220px; width: 100%; transform: scale(.85); }
+.arena-stage { position: relative; width: min(760px, 96vw); min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .3s; }
+.arena:not(.docked) .arena-stage { opacity: 0; }
+.arena.compact .arena-stage { min-height: 220px; width: 100%; }
 .holo-floor { position: absolute; bottom: 30px; left: 10%; right: 10%; height: 60px; border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--holo-a) 55%, transparent), transparent 70%);
   box-shadow: 0 0 60px var(--holo-a); animation: floorPulse 2s ease-in-out infinite; }
 @keyframes floorPulse { 50% { opacity: .6; } }
-.holo-lane { position: relative; display: flex; align-items: center; justify-content: center; gap: 60px; width: 100%; }
+.holo-lane { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: clamp(10px, 6vw, 70px); width: 100%; }
 .arena.compact .holo-lane { gap: 24px; }
-.holo { position: relative; width: 200px; min-height: 230px; display: flex; justify-content: center; align-items: center; transition: transform .25s cubic-bezier(.3,1.6,.5,1), filter .3s; }
-.arena.compact .holo { width: 130px; min-height: 160px; }
+.holo { position: relative; width: calc(var(--fig-w) + 20px); display: flex; flex-direction: column; align-items: center; }
+.fig-anchor { position: relative; width: var(--fig-w); height: var(--fig-h); flex: none; }
+.card-anchor { width: var(--dock-card); height: calc(var(--dock-card) * 1.42); margin-top: calc(var(--fig-h) * -.05); flex: none; }
+.arena.compact .holo { width: calc(var(--fig-w) + 8px); }
 .holo .holo-card-wrap { position: relative; filter: drop-shadow(0 0 14px var(--holo-a)); }
 .holo .holo-card-wrap .card { opacity: .93; }
 .holo .holo-card-wrap::after { /* hologram scanlines */
@@ -272,7 +277,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
   background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--holo-a) 30%, transparent) 0 2px, transparent 2px 5px);
   mix-blend-mode: screen; animation: scan 2.4s linear infinite; }
 @keyframes scan { to { background-position: 0 40px; } }
-.holo-name { position: absolute; top: -26px; left: 0; right: 0; text-align: center; font-weight: 800; color: var(--holo-a); text-shadow: 0 0 8px var(--holo-a); font-size: .9rem; }
+.holo-name { min-height: 1.2em; text-align: center; font-weight: 800; color: var(--holo-a); text-shadow: 0 0 8px var(--holo-a), 0 0 2px #000; font-size: .9rem; white-space: nowrap; }
 .holo-rise { animation: holoRise .7s cubic-bezier(.2,.9,.3,1.2) both; display: flex; flex-direction: column; align-items: center; position: relative; }
 @keyframes holoRise { 0% { transform: translateY(160px) scale(.4); opacity: 0; filter: brightness(3); } 60% { opacity: 1; } 100% { transform: none; filter: none; } }
 .holo-flip { animation: holoFlip .6s ease-out both; display: flex; flex-direction: column; align-items: center; position: relative; }
@@ -280,7 +285,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .holo-placeholder { opacity: .5; filter: drop-shadow(0 0 10px var(--holo-b)); }
 .zero-combo { position: absolute !important; right: -26px; bottom: -10px; transform: rotate(12deg); box-shadow: 0 0 16px gold; }
 .move-name { margin-top: 8px; font: 800 .85rem/1 var(--font-card); color: var(--holo-b); text-transform: uppercase; letter-spacing: .12em; text-shadow: 0 0 8px var(--holo-b); animation: fadeIn .4s .3s both; }
-.vs { font: 900 2rem/1 var(--font-card); color: var(--holo-a); text-shadow: 0 0 12px var(--holo-a); }
+.vs { align-self: center; margin-top: calc(var(--fig-h) * -.2); font: 900 2rem/1 var(--font-card); color: var(--holo-a); text-shadow: 0 0 12px var(--holo-a); }
 .holo.lunge-r { transform: translateX(34px) scale(1.06); }
 .holo.lunge-l { transform: translateX(-34px) scale(1.06); }
 .holo.stripped .holo-card-wrap { filter: grayscale(1) drop-shadow(0 0 4px #888); }
@@ -303,7 +308,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 @keyframes dieRoll { 50% { transform: rotate(90deg) scale(.9); } }
 @keyframes dieLand { from { transform: scale(1.6) rotate(-20deg); } }
 .clash-reason { margin-top: 10px; display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.55); color: #fff; padding: 5px 14px; border-radius: 999px; font-size: .85rem; animation: fadeIn .3s; }
-.result-tag { position: absolute; top: 4px; font: 900 1.6rem/1 var(--font-card); letter-spacing: .08em; padding: 6px 18px; border-radius: 10px; animation: resultIn .5s cubic-bezier(.2,1.6,.4,1) both; }
+.result-tag { position: absolute; top: 4px; z-index: 6; font: 900 1.6rem/1 var(--font-card); letter-spacing: .08em; padding: 6px 18px; border-radius: 10px; animation: resultIn .5s cubic-bezier(.2,1.6,.4,1) both; }
 .arena.compact .result-tag { font-size: 1rem; }
 @keyframes resultIn { from { transform: scale(2.5); opacity: 0; } }
 .r-win { background: var(--holo-a); color: #000; box-shadow: 0 0 30px var(--holo-a); }
@@ -318,7 +323,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 @keyframes fizzle { 30% { filter: brightness(2); } to { opacity: 0; transform: translateY(60px) scale(.8); filter: grayscale(1) blur(2px); } }
 @keyframes lock { 50% { transform: translateX(6px); } }
 @keyframes shieldFlash { 30% { filter: drop-shadow(0 0 40px #fff) brightness(1.8); } }
-.score-pop { position: absolute; top: 40%; font: 900 2.4rem/1 var(--font-card); color: var(--accent); text-shadow: 0 0 14px var(--accent), 0 2px 0 #000; animation: popUp 1s ease-out forwards; pointer-events: none; }
+.score-pop { position: absolute; top: 40%; z-index: 6; font: 900 2.4rem/1 var(--font-card); color: var(--accent); text-shadow: 0 0 14px var(--accent), 0 2px 0 #000; animation: popUp 1s ease-out forwards; pointer-events: none; }
 @keyframes popUp { from { transform: translateY(20px) scale(.5); opacity: 0; } 30% { opacity: 1; transform: scale(1.1); } to { transform: translateY(-80px); opacity: 0; } }
 .arena-banner { position: absolute; top: 42%; left: 50%; transform: translateX(-50%); font: 900 clamp(1.4rem, 5vw, 3rem)/1.1 var(--font-card); color: #fff; text-align: center; padding: 10px 26px; border-radius: 14px; background: color-mix(in srgb, var(--holo-b) 85%, #000); box-shadow: 0 0 40px var(--holo-b); animation: bannerSlam .5s cubic-bezier(.2,1.6,.4,1) both; z-index: 5; white-space: nowrap; }
 .arena.compact .arena-banner { font-size: 1.1rem; }
@@ -426,7 +431,14 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
   .prompt-bar { padding: 5px 12px; min-height: 38px; font-size: .92rem; }
 }
 .tile-table .arena.compact { background: rgba(0,0,0,.25); }
-.tile-table .arena.compact .arena-stage { transform: scale(.7); }
+.tile-table .arena.compact { --fig-h: 104px; --dock-card: 30px; }
+.tile-table .arena.compact .move-name, .tile-table .arena.compact .holo-floor { display: none; }
+.tile-table .arena.compact .battle-value { font-size: 1.1rem; }
+.tile-table .arena.compact .side-info { min-height: 0; margin-top: 0; }
+.tile-table .arena.compact .die { width: 22px; height: 22px; font-size: .7rem; }
+.tile-table .arena.compact .clash-reason { display: none; }
+.tile-table .arena.compact .holo-name, .tile-table .arena.compact .move-name, .tile-table .arena.compact .vs { font-size: .7rem; }
+.tile-table .arena.compact .arena-stage { min-height: 0; }
 
 /* war outcomes */
 .r-warWin { background: linear-gradient(90deg, var(--holo-a), var(--accent), var(--holo-b)); color: #000; box-shadow: 0 0 50px var(--accent); }
@@ -464,3 +476,112 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .game .table-center, .game .prompt-bar, .game .my-row, .game .me-head { transition: opacity .3s ease .2s; } /* short delay: no blink between back-to-back battles */
 .game.arena-on .table-center { opacity: 0; transition: opacity .2s; }
 .game.arena-on .prompt-bar, .game.arena-on .my-row, .game.arena-on .me-head { opacity: .25; transition: opacity .2s; }
+
+/* ================= hologram figures ================= */
+.hf { display: block; width: 100%; height: 100%; overflow: visible; }
+.hf .sh { fill: var(--holo-a); fill-opacity: .2; stroke: var(--holo-a); stroke-width: 1.8; stroke-linejoin: round; }
+.hf .sh.dim { fill-opacity: .1; stroke-opacity: .7; }
+.hf .ln { fill: none; stroke: var(--holo-a); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hf .ac { fill: var(--holo-b); fill-opacity: .5; stroke: var(--holo-b); stroke-width: 1.5; stroke-linejoin: round; }
+.hf .ac.dim { fill-opacity: .25; }
+.hf .hl { fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 1; stroke-linecap: round; }
+.hf .pip { fill: #fff; }
+.hf .halo { fill: none; stroke: var(--holo-b); stroke-width: 2.2; }
+.hf .tx { fill: #fff; font-family: var(--font-card); font-weight: 900; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--holo-a); stroke-width: 2px; stroke-opacity: .5; }
+.hf .clone-echo { opacity: .35; }
+.hf .fig { transform-origin: 60px 152px; }
+.hf .arm-main { transform-origin: 70px 52px; }
+.hf .arm-off { transform-origin: 50px 52px; }
+.hf .glove { transform-origin: 92px 76px; }
+
+/* the actor box: glow + scanlines + a dark rim so figures read on light tables too */
+.fig-actor { filter: drop-shadow(0 0 1.2px rgba(0,0,0,.85)) drop-shadow(0 0 7px var(--holo-a)); }
+.fig-actor .hf { -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgba(0,0,0,.55) 2px 3.5px); mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgba(0,0,0,.55) 2px 3.5px); }
+.fig-actor.face-l .hf { transform: scaleX(-1); }
+.fig-actor.face-l .hf .emblem text { transform: scaleX(-1); }
+.fig-actor .beam { position: absolute; left: 22%; right: 22%; bottom: -6%; height: 70%; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--holo-a) 70%, transparent), transparent);
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0); opacity: 0; pointer-events: none; }
+.fig-actor.rising .beam { animation: beamUp calc(.7s * var(--spd, 1)) ease-out both; }
+@keyframes beamUp { 0% { opacity: 0; transform: scaleY(.1); } 30% { opacity: .9; } 100% { opacity: 0; transform: scaleY(1); } }
+.fig-actor.rising .hf { animation: materialize calc(.55s * var(--spd, 1)) steps(5, end) both; }
+@keyframes materialize { 0% { opacity: 0; } 30% { opacity: .9; } 45% { opacity: .3; } 70% { opacity: 1; } 85% { opacity: .6; } 100% { opacity: 1; } }
+
+/* idle: breathe + flicker (decorative, stops with reduced motion) */
+.hf.p-idle .fig, .hf.p-win .fig { animation: hfBob 2.4s ease-in-out infinite; }
+@keyframes hfBob { 50% { transform: translateY(-3px); } }
+.hf.p-idle .juggle .jd { animation: juggleLoop 1.2s ease-in-out infinite; }
+.hf .juggle .jd1 { animation-delay: -.4s !important; } .hf .juggle .jd2 { animation-delay: -.8s !important; }
+@keyframes juggleLoop { 50% { translate: 0 -8px; } }
+.hf.p-idle .orbit { animation: orbit3 2.2s linear infinite; transform-origin: 60px 20px; }
+@keyframes orbit3 { to { rotate: 360deg; } }
+
+/* poses, timed by --spd (the speed setting) */
+.hf:not(.p-idle):not(.p-win) :is(.arm-main, .arm-off, .fig) { animation-fill-mode: both; animation-duration: calc(var(--d, .55s) * var(--spd, 1)); }
+.hf.p-tap { --d: .32s; } .hf.p-tap .arm-main { animation-name: hfTap; animation-timing-function: ease-in-out; }
+@keyframes hfTap { 50% { transform: rotate(38deg); } }
+.hf.p-strike .arm-main { animation-name: hfStrike; animation-timing-function: ease-in; }
+.hf.p-strike .fig { animation-name: hfLunge; }
+@keyframes hfStrike { 40% { transform: rotate(-80deg); } 78% { transform: rotate(100deg); } 100% { transform: rotate(70deg); } }
+@keyframes hfLunge { 40% { transform: translateX(-4px); } 78% { transform: translateX(12px); } 100% { transform: translateX(8px); } }
+.hf.p-swing { --d: .7s; } .hf.p-swing .arm-main { animation-name: hfSwing; animation-timing-function: cubic-bezier(.5,0,.4,1); }
+.hf.p-swing .fig { animation-name: hfTwist; }
+@keyframes hfSwing { 45% { transform: rotate(-160deg); } 80% { transform: rotate(118deg); } 100% { transform: rotate(95deg); } }
+@keyframes hfTwist { 45% { transform: translateX(-6px) rotate(-4deg); } 80% { transform: translateX(14px) rotate(5deg); } 100% { transform: translateX(10px) rotate(3deg); } }
+.hf.p-thrust .arm-main { animation-name: hfThrust; animation-timing-function: cubic-bezier(.6,0,.3,1.4); }
+.hf.p-thrust .fig { animation-name: hfLunge; }
+@keyframes hfThrust { 40% { transform: translate(-10px, 2px) rotate(-8deg); } 75%, 100% { transform: translate(20px, -2px) rotate(6deg); } }
+.hf.p-slap { --d: .65s; } .hf.p-slap .arm-main { animation-name: hfSlap; animation-timing-function: cubic-bezier(.6,0,.4,1.3); }
+.hf.p-slap .glove { animation: hfGlove calc(.65s * var(--spd, 1)) both; }
+.hf.p-slap .fig { animation-name: hfLunge; }
+@keyframes hfSlap { 45% { transform: rotate(-150deg); } 78% { transform: rotate(48deg); } 100% { transform: rotate(38deg); } }
+@keyframes hfGlove { 45% { transform: scale(1.5); } 100% { transform: scale(1.25); } }
+.hf.p-cast { --d: .7s; } .hf.p-cast .arm-main { animation-name: hfRaiseMain; } .hf.p-cast .arm-off { animation-name: hfRaiseOff; }
+.hf.p-cast .fig { animation-name: hfLift; }
+@keyframes hfRaiseMain { 60%, 100% { transform: rotate(-125deg); } }
+@keyframes hfRaiseOff { 60%, 100% { transform: rotate(115deg); } }
+@keyframes hfLift { 60%, 100% { transform: translateY(-7px); } }
+.hf.p-block .arm-off { animation-name: hfBlock; animation-timing-function: cubic-bezier(.3,1.5,.5,1); }
+.hf.p-block .fig { animation-name: hfBrace; }
+@keyframes hfBlock { 100% { transform: translateX(10px) rotate(-55deg); } }
+@keyframes hfBrace { 50% { transform: translateX(-7px) scaleY(.95); } 100% { transform: translateX(-3px) scaleY(.97); } }
+.hf.p-hit .fig { animation-name: hfHit; }
+@keyframes hfHit { 30% { transform: translateX(-14px) rotate(-7deg); } 100% { transform: translateX(-4px); } }
+.hf.p-lock { --d: .5s; } .hf.p-lock .arm-main { animation: hfLock calc(.16s * var(--spd, 1)) ease-in-out 6 alternate both; }
+.hf.p-lock .fig { animation-name: hfLunge; }
+@keyframes hfLock { from { transform: rotate(40deg); } to { transform: rotate(52deg); } }
+.hf.p-win .arm-main { animation: hfRaiseMain calc(.5s * var(--spd, 1)) ease-out both; }
+.fig-inner { position: absolute; inset: 0; transform-origin: 50% 95%; }
+.fig-actor.dissolve .fig-inner { animation: hfDissolve calc(.75s * var(--spd, 1)) ease-in forwards; }
+@keyframes hfDissolve { 25% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: translateY(4%) scale(1.15, .1); } }
+.fig-actor.fade-grey { filter: grayscale(1) brightness(.7); transition: filter .4s; }
+
+/* theme twists on the figures */
+.holo-pixel .hf { shape-rendering: crispEdges; }
+.holo-pixel .fig-actor.rising .hf { animation-timing-function: steps(3, end); }
+.holo-ink .hf .sh { fill-opacity: .06; stroke-width: 2.4; }
+.holo-ghost .fig-actor { opacity: .82; }
+.holo-glitch .fig-actor .hf { animation: holoGlitch 1.6s steps(1) infinite; }
+.holo-scribble .hf .sh, .holo-scribble .hf .ln { stroke-dasharray: 9 2; stroke-width: 2.2; }
+.holo-pow .fig-actor, .holo-speed .fig-actor { filter: drop-shadow(3px 3px 0 #111) drop-shadow(0 0 6px var(--holo-a)); }
+.holo-smoke .hf .sh { fill-opacity: .3; }
+.holo-vector .fig-actor .hf { -webkit-mask-image: none; mask-image: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hf.p-idle .fig, .hf.p-win .fig, .hf.p-idle .juggle .jd, .hf.p-idle .orbit, .holo-glitch .fig-actor .hf { animation: none !important; }
+}
+
+/* ---------- arena actors: cards and holograms moving between table and stage ---------- */
+.holo-actors { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: visible; }
+.holo-actor { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+.fig-actor { width: var(--fig-w); height: var(--fig-h); }
+.card-actor .holo-card-wrap { position: relative; perspective: 700px; filter: drop-shadow(0 0 10px var(--holo-a)); }
+.card-actor.spent { opacity: .35 !important; filter: grayscale(1); }
+.flip3d { position: relative; transform-style: preserve-3d; }
+.flip3d > div { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.flip3d .f-face { position: absolute; inset: 0; transform: rotateY(180deg); }
+.shake-sm { animation: shake .2s 1; }
+.arena .fx { inset: -20%; }
+
+.arena .move-name { margin-top: 10px; }
+.arena .side-info { margin-top: 4px; }

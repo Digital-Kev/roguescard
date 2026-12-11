@@ -6,6 +6,8 @@ export type Sfx =
   | 'click' | 'error' | 'shuffle' | 'deal' | 'draw' | 'place' | 'flip' | 'play' | 'reveal' | 'dice' | 'clash'
   | 'win' | 'lose' | 'tie' | 'war' | 'void' | 'slap' | 'swing' | 'switch' | 'redirect' | 'score' | 'discard'
   | 'rowShuffle' | 'reshuffle' | 'gameWin' | 'gameLose' | 'fullDefense'
+  // hologram duel
+  | 'rise' | 'whoosh' | 'tap' | 'parry' | 'dissolve'
   // signature moves
   | 'm-JESTER' | 'm-A' | 'm-K' | 'm-Q' | 'm-J' | 'm-10' | 'm-9' | 'm-8' | 'm-7' | 'm-6' | 'm-5' | 'm-4'
   | 'm-3' | 'm-2' | 'm-1' | 'm-0' | 'm-00';
@@ -229,6 +231,14 @@ function startMusic() {
   let arpIdx = 0;
   const drums = menu ? 'none' : p.drums;
   loop = new Tone.Loop((time) => {
+    try {
+      musicStep(time);
+    } catch {
+      // a throttled tab can fire two steps at the same instant; drop the hit, keep the music
+    }
+    step++;
+  }, '16n');
+  const musicStep = (time: number) => {
     const bar = Math.floor(step / steps);
     const s = step % steps;
     const deg = p.progression[bar % p.progression.length];
@@ -292,8 +302,7 @@ function startMusic() {
         if (s === 8 && p.meter === 4) hat.triggerAttackRelease('16n', time, 0.5);
         break;
     }
-    step++;
-  }, '16n');
+  };
   loop.start(0);
   t.start('+0.05');
   playing = true;
@@ -382,6 +391,11 @@ function play(name: Sfx, t: number) {
     case 'fullDefense': M('G3', 0.5, t); arp(['G3', 'D4', 'G4'], t + 0.1, 0.1, '8n'); break;
     case 'slap': N(t, 0.08, 1500); K('A1', 0.12, t, 0.9); break;
     case 'swing': N(t, 0.28, 400, 5000); break;
+    case 'rise': sweep(fm, 'C4', 'G5', 0.32, t); for (let i = 0; i < 4; i++) tick(t + 0.08 + i * 0.05, 5200 - i * 400, 0.02); break;
+    case 'whoosh': N(t, 0.34, 300, 2600); break;
+    case 'tap': tick(t, 3600, 0.03); F('B5', 0.05, t + 0.01, 0.35); break;
+    case 'parry': M('G5', 0.12, t); tick(t, 6000, 0.03); K('E2', 0.08, t, 0.4); break;
+    case 'dissolve': for (let i = 0; i < 8; i++) tick(t + i * 0.03, 4800 - i * 350, 0.02); sweep(fm, 'G5', 'C4', 0.3, t + 0.02); break;
     case 'switch': arp(['C5', 'G5', 'C5', 'G5'], t, 0.06); break;
     case 'redirect': sweep(fm, 'C4', 'C6', 0.3, t); break;
     case 'score': arp(['E6', 'G6'], t, 0.06); break;

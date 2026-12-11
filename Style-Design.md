@@ -72,11 +72,27 @@ The **Theme Gallery** shows all 20 with a sample hand, a card back and a live ho
 | Deal | Cards fly one at a time from the deck to each seat in an arc with rotation, a soft drop shadow and a settle bounce ("hand‑placed") |
 | Place face‑down | Card slides from hand to slot, flips to its back mid‑arc, taps down |
 | Draw | Top card lifts off the deck, arcs into the hand, fan re‑spaces |
-| Play (attack) | Card lifts from hand, glows, rises into the arena as a hologram |
-| Reveal | Defender's card flips (3D rotateY) and projects its hologram |
+| Play (attack) | Card lifts off the hand (or the computer player's seat) and a hologram figure materializes out of it in a beam of light |
+| Challenge + reveal | The attacker's hologram walks across the table to the target card and taps it; the card flips (3D rotateY) and the defender's hologram rises out of it |
 | Discard | Card spins lightly into the discard pile, lands askew |
 | Discard reshuffle | "Reshuffle" banner in the arena; the draw pile riffles as the discards become the new draw pile |
 | Row shuffle (Keep rule / 9 / Queen) | The 5 slots slide over each other and swap places |
+
+### 4.1b The hologram duel
+Each card is an original line-art character drawn in SVG (`HoloFigure.tsx`), coloured by the theme's hologram colours with scanlines, flicker and a dark rim so it reads on light tables too:
+
+| Cards | Character | Duel move |
+|---|---|---|
+| K | Crowned king with a greatsword | Big overhead swing |
+| Q | Queen with a tall crown and orb sceptre | Casts (arms raised) |
+| J | Young knight with a feathered cap and an oversized glove | Slap |
+| A | Lancer with a plumed helm and kite shield | Lance thrust |
+| Jester | Jester with a three-point hat, juggling dice | Casts |
+| 0 | Caped hero with a ring emblem | Punch |
+| 00 | Winged figure with twin halos holding a d20 | Casts |
+| 1–10 | Armoured soldier, rank on the chest, suit on the shield, plus a rank prop (10 crown, 9 cat ears and tail, 8 wild die, 7 wave staff, 6 flip shield, 5 hourglass, 4 bowling ball, 3 orbiting dice, 2 twin echo, 1 d20) | Sword strike |
+
+Sequence: rise from the card → travel to the target → tap → flip → defender rises → both glide to the middle (the table dims only now) → step in, attack vs block, sparks → dice and values → the decisive exchange → the loser dissolves into particles, the winner raises its arm, points stream to the score chip. A Jack on either side swings its glove, the other blocks, "SLAP JACK!", and the slap minigame opens; afterwards the duel resumes on the stage. The King's second swing, a 6 redirect and a war each send the hologram back across the table to its next target. On phones the opponents row scrolls the target into view first; when a target can't be shown (gallery previews) the same steps play on the stage. Durations follow the Speed setting; Instant skips the arena; reduced motion stops the idle loops.
 
 ### 4.2 Hologram signature moves (by card attribute)
 | Card | Move | Description |
