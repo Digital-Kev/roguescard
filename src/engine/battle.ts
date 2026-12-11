@@ -194,6 +194,6 @@ export function resolveClash(state: GameState, a: Card, d: Card, ctx: ClashCtx, 
   if (A.value === D.value) res.outcome = 'tie';
   else if (reverse) res.outcome = A.value < D.value ? 'win' : 'lose';
   else res.outcome = A.value > D.value ? 'win' : 'lose';
-  res.reason = reasons.join(' · ') || 'High card';
+  res.reason = [...new Set(reasons)].join(' · ') || 'High card'; // both sides may add the same note
   return res;
 }

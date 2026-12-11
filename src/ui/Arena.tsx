@@ -1,5 +1,6 @@
 // Hologram battle arena. Plays a script of GameEvents as an animated sequence.
 import { useContext, useEffect, useRef, useState } from 'react';
+import { youText } from '../engine/text';
 import { sfx, duckMusic, type Sfx } from '../audio/audio';
 import { CARD_INFO } from '../engine/cards';
 import type { Card, ClashResult, GameEvent, Roll } from '../engine/types';
@@ -84,7 +85,7 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0 }:
             await wait(650);
             break;
           case 'redirect':
-            setBanner({ text: `FLIP! ${names[e.fromId]} redirects to ${names[e.toId]}`, kind: 'redirect' });
+            setBanner({ text: youText(`FLIP! ${names[e.fromId]} redirects to ${names[e.toId]}`), kind: 'redirect' });
             setDefFx('6');
             s('m-6');
             await wait(1400);
@@ -178,14 +179,14 @@ export function Arena({ script, names, speed, onDone, compact, initialWar = 0 }:
             break;
           }
           case 'queenSwitch':
-            setBanner({ text: `SWITCH! ${names[e.playerId]} swaps hand ↔ row`, kind: 'switch' });
+            setBanner({ text: youText(`SWITCH! ${names[e.playerId]} swaps hand ↔ row`), kind: 'switch' });
             setAtkFx('Q');
             s('switch');
             await wait(1200);
             setBanner(null);
             break;
           case 'slap':
-            setBanner({ text: `SLAP! ${names[e.winnerId]} wins${e.falseSlap ? ' (false slap)' : ''}`, kind: 'slap' });
+            setBanner({ text: youText(`SLAP! ${names[e.winnerId]} wins${e.falseSlap ? ' (false slap)' : ''}`), kind: 'slap' });
             s('slap');
             await wait(900);
             setBanner(null);
