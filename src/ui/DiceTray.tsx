@@ -34,7 +34,7 @@ const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0,
 export function DieFace({ die, value }: { die: Roll['die']; value: number }) {
   if (die === 'd6' && PIPS[value]) {
     return (
-      <span className="pips">
+      <span className="die-pips">
         {Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[value].includes(i) ? 'on' : ''} />)}
       </span>
     );

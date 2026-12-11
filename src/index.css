@@ -75,8 +75,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .center.glyph .big { font-size: calc(var(--w) * .52); }
 .center .mini-suit { position: absolute; bottom: -4%; left: 50%; translate: -50% 0; font-size: calc(var(--w) * .13); opacity: .85; }
 .center.rank-00 .big, .center.rank-0 .big { font-size: calc(var(--w) * .32); letter-spacing: -.1em; }
-.center.ace .big { font-size: calc(var(--w) * .46); }
-.ace-ring { grid-area: 1/1; width: calc(var(--w) * .62); aspect-ratio: 1; border-radius: 50%; border: calc(var(--w) * .018) solid currentColor; opacity: .28; box-shadow: inset 0 0 0 calc(var(--w) * .03) color-mix(in srgb, currentColor 12%, transparent); }
+.center.ace .big { font-size: calc(var(--w) * .4); }
+.ace-ring { grid-area: 1/1; width: calc(var(--w) * .54); aspect-ratio: 1; border-radius: 50%; border: calc(var(--w) * .018) solid currentColor; opacity: .28; box-shadow: inset 0 0 0 calc(var(--w) * .03) color-mix(in srgb, currentColor 12%, transparent); }
 
 /* number cards: traditional pip layouts */
 .center.pips { display: block; inset: 16.5% 32% 24%; }
@@ -84,11 +84,16 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .center.pips .pip.down { rotate: 180deg; }
 .center.pips.n1 .big.pip { font-size: calc(var(--w) * .26); }
 .center.pips.n2 .big.pip, .center.pips.n3 .big.pip { font-size: calc(var(--w) * .2); }
+/* big pips on the 2 and 3: keep the bottom one clear of a two-line label */
+.center.pips.n2, .center.pips.n3 { inset: 17% 32% 28%; }
+/* the two-digit 10 corner is wide: keep its pips clear of it */
+.center.pips.n10 { inset: 17% 33.5% 26%; }
+.center.pips.n10 .big.pip { font-size: calc(var(--w) * .155); }
 .d20 { position: absolute; left: 50%; top: 82%; translate: -50% 0; font: 800 calc(var(--w) * .075)/1 var(--font-ui); letter-spacing: .04em; border: 1px solid currentColor; border-radius: 4px; padding: 1px 3px; opacity: .7; white-space: nowrap; }
 .center.compact { display: none; }
 
 /* ability name: its own strip between the corners, wraps instead of cutting off */
-.ability { position: absolute; left: calc(var(--w) * .2); right: calc(var(--w) * .2); bottom: calc(var(--w) * .05); height: calc(var(--w) * .2); display: flex; align-items: flex-end; justify-content: center; text-align: center; font: 700 max(7px, calc(var(--w) * .082))/1.05 var(--font-ui); color: var(--card-ink); opacity: .78; text-transform: uppercase; letter-spacing: .02em; overflow: hidden; }
+.ability { position: absolute; left: calc(var(--w) * .25); right: calc(var(--w) * .25); bottom: calc(var(--w) * .05); height: calc(var(--w) * .2); display: flex; align-items: flex-end; justify-content: center; text-align: center; font: 700 max(7px, calc(var(--w) * .082))/1.18 var(--font-ui); color: var(--card-ink); opacity: .78; text-transform: uppercase; letter-spacing: .02em; overflow: hidden; }
 .ability span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 
 /* small cards (rows, piles, phones): one big suit with the rank above it, no label */
@@ -170,7 +175,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .tile-table .arena.compact { position: absolute; inset: 0; }
 
 /* ================= game layout ================= */
-.game { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px; padding: 8px 10px 12px; }
+.game { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px; padding: 8px 10px 12px; }
 .topbar { display: flex; gap: 10px; align-items: center; }
 .scoreboard { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .score-chip { display: flex; gap: 6px; align-items: center; background: var(--ui-bg); border: 2px solid transparent; padding: 3px 10px; border-radius: 999px; font-size: .85rem; transition: border-color .2s, transform .2s; }
@@ -218,13 +223,15 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .prompt-bar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; background: var(--ui-bg); padding: 8px 14px; border-radius: 14px; max-width: 980px; min-height: 46px; text-align: center; }
 .prompt-bar .warn { color: var(--accent-ink, var(--accent)); }
 .prompt-bar .hero { color: var(--accent-ink, var(--accent)); }
-.my-hand { display: flex; justify-content: center; align-items: flex-end; min-height: 140px; padding-top: 18px; }
-.my-hand .in-hand { margin: 0 -6px; transform: rotate(calc(var(--i) * 3deg)) translateY(calc(var(--i) * var(--i) * 2px)); }
+.my-hand { display: flex; justify-content: center; align-items: flex-end; min-height: 140px; padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 100%; }
+/* overlap more when the hand is too wide for the screen */
+.my-hand .in-hand { margin: 0 min(-6px, calc((100vw - 32px - var(--n) * var(--w)) / (2 * var(--n)))); transform: rotate(var(--rot, 0deg)) translateY(var(--drop, 0px)); }
 .my-hand .in-hand:hover { z-index: 2; }
 .my-hand .in-hand.clickable:hover:not(.selected) { transform: translateY(-8px); }
-.log { position: fixed; right: 10px; bottom: 10px; z-index: 40; max-width: 360px; }
-.log-toggle { background: var(--ui-bg); color: var(--ui-ink); border: 1px solid var(--accent); border-radius: 8px; padding: 4px 10px; cursor: pointer; float: right; }
-.log ul { clear: both; list-style: none; margin: 6px 0 0; padding: 8px 12px; background: var(--ui-bg); border-radius: 10px; font-size: .78rem; max-height: 260px; overflow: auto; }
+/* the Log button lives in the top bar; the list drops down under it */
+.log { position: fixed; right: 10px; top: 58px; z-index: 40; max-width: min(360px, calc(100vw - 20px)); }
+.log-toggle { background: var(--ui-bg); color: var(--ui-ink); border: 1px solid var(--accent); border-radius: 8px; padding: 4px 10px; cursor: pointer; flex: none; }
+.log ul { list-style: none; margin: 0; padding: 8px 12px; background: var(--ui-bg); border-radius: 10px; font-size: .78rem; max-height: 260px; overflow: auto; }
 .log li { padding: 2px 0; border-bottom: 1px dotted rgba(255,255,255,.15); }
 .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--on-accent, var(--bg)); padding: 8px 18px; border-radius: 999px; font-weight: 700; z-index: 160; animation: fadeIn .2s; }
 
@@ -307,9 +314,9 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .die-high { --die-bg: #ffd84a; }
 .die-low { --die-bg: #a9d2f2; }
 .die .num { font-size: calc(var(--dz) * .5); line-height: 1; }
-.pips { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 74%; height: 74%; }
-.pips i { display: block; margin: auto; width: 62%; height: 62%; border-radius: 50%; }
-.pips i.on { background: #1a1a1a; box-shadow: inset 0 1px 2px rgba(255,255,255,.25); }
+.die-pips { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 74%; height: 74%; }
+.die-pips i { display: block; margin: auto; width: 62%; height: 62%; border-radius: 50%; }
+.die-pips i.on { background: #1a1a1a; box-shadow: inset 0 1px 2px rgba(255,255,255,.25); }
 
 /* dice thrown into the arena */
 .dice-tray { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
@@ -491,7 +498,6 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
   .score-chip { flex: none; }
   .scoreboard { min-width: 0; }
   .target-info { font-size: .68rem; max-width: 76px; text-align: right; line-height: 1.2; }
-  .my-hand { padding-bottom: 44px; }
 }
 .game { grid-template-columns: minmax(0, 1fr); }
 .game > * { min-width: 0; }

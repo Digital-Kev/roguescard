@@ -346,6 +346,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
           ))}
         </div>
         <div className="target-info">Turn {state.turn} · {target}</div>
+        <button className="log-toggle" onClick={() => setLogOpen((o) => !o)} aria-expanded={logOpen}>{logOpen ? 'Log ▴' : 'Log ▾'}</button>
       </header>
 
       <section className="opponents">
@@ -403,17 +404,16 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
           ))}
         </div>
         <div className="prompt-bar">{prompt}</div>
-        <div className="my-hand" data-noflip-off>
+        <div className="my-hand" data-noflip-off style={{ ['--n' as string]: Math.max(1, me.hand.length) }}>
           {(dealing ? [] : me.hand).map((c, i) => (
             <CardView key={c.id} card={c} faceUp={showMyHand} size="lg" selected={selected.includes(c.id) || (zeroOn && zeroCard?.id === c.id)}
               onClick={showMyHand && selectLimit(myTurnPend) ? () => toggleCard(c) : undefined}
-              style={{ ['--i' as string]: i - (me.hand.length - 1) / 2 }} className="in-hand" />
+              style={fanStyle(i, me.hand.length)} className="in-hand" />
           ))}
         </div>
       </section>
 
       <aside className={`log ${logOpen ? 'open' : ''}`}>
-        <button className="log-toggle" onClick={() => setLogOpen((o) => !o)}>{logOpen ? 'Hide log ▾' : 'Log ▴'}</button>
         {logOpen && <ul>{state.log.slice(-14).map((l, i) => <li key={i}>{l}</li>)}</ul>}
       </aside>
 
@@ -518,4 +518,13 @@ function GameOver({ state, onExit }: { state: GameState; onExit: () => void }) {
       </div>
     </div>
   );
+}
+
+/** A gentle fan: the same overall curve whether the hand holds 3 cards or 12. */
+function fanStyle(i: number, n: number): Record<string, string> {
+  const mid = (n - 1) / 2;
+  const t = mid > 0 ? (i - mid) / mid : 0;
+  const spread = Math.min(12, 3 * mid);
+  const drop = Math.min(14, 2 * mid * mid);
+  return { '--rot': `${(t * spread).toFixed(2)}deg`, '--drop': `${(t * t * drop).toFixed(1)}px` };
 }

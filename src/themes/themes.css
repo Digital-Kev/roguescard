@@ -82,7 +82,7 @@
 .card[data-t='tarot'].face::before { content: ''; position: absolute; inset: 4px; border: 2px solid #2b2118; outline: 1px solid #2b2118; outline-offset: 2px; pointer-events: none; }
 .card[data-t='tarot'].face { background: var(--card-bg) radial-gradient(ellipse, transparent 60%, rgba(43,33,24,.2)); }
 .card-sm[data-t='tarot'].face::before, .card-xs[data-t='tarot'].face::before { display: none; }
-[data-t='tarot'] .ability { font-family: var(--font-card); letter-spacing: .15em; }
+[data-t='tarot'] .ability { font-family: var(--font-card); letter-spacing: .06em; }
 
 /* ---------- Cel-shaded ---------- */
 .card[data-t='cel'] { border-width: 3px; box-shadow: 4px 5px 0 #111; }
