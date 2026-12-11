@@ -1,0 +1,115 @@
+# Style-Design.md — look, motion and sound
+
+## 1. Principles
+- **Tactile table, holographic battles.** Cards move like a real hand placed them (arc, small rotation, settle, shadow). Battles happen in a hologram arena above the table.
+- **Every card has a signature move**, driven by its attributes (§4).
+- **Themes are data.** One `ThemeSpec` per theme: CSS variables + face style + back pattern + hologram style + music preset. All art is made in code (CSS/SVG). No copied branded decks.
+- **Readable first.** The rank and suit corners are always legible at hand size; color is never the only signal (suits keep their shapes).
+- **Respect the player's time.** Speed setting (Slow/Normal/Fast/Instant), Skip button, `prefers-reduced-motion` makes Instant the starting speed and stops decorative loops; the player's Speed choice wins after that.
+
+## 2. Layout
+```
+┌──────────────────────────────────────────────┐
+│ scoreboard (all players, turn marker, target)│
+├──────────────────────────────────────────────┤
+│  opponent seats: name, score, 5 face-down    │
+│  slots, hand count (wrap to rows for 7–12)   │
+│                                              │
+│      [draw pile]   ARENA   [discard pile]    │
+│                                              │
+│  your face-down row (5 slots)                │
+│  your hand (5 fanned cards)    prompt/actions│
+└──────────────────────────────────────────────┘
+```
+Phone (under 700 px wide): the opponents become a horizontal scroller; the hand fans tighter. Crowded tables (10–12 players) cap the opponents area so the hand stays on screen.
+
+## 3. The 20 themes
+
+### 3.1 Inspired by classic card styles (original designs)
+| id | Name | Table / card | Hologram style | Music |
+|---|---|---|---|---|
+| classic | Classic Casino | green felt, ivory cards, serif | cyan scanlines | lounge, Dorian, 96 bpm |
+| deco | Art Deco Gold | black lacquer, gold fan backs | gold sunrays | Mixolydian swing, 110 |
+| victorian | Victorian Ornate | burgundy velvet, filigree borders | sepia ghost | harmonic‑minor waltz, 84 |
+| woodblock | Ukiyo Woodblock | indigo waves, washi paper | ink brush strokes | pentatonic pluck, 80 |
+| flat | Flat Modern | flat brights, rounded geometry | clean vector shapes | major marimba, 118 |
+| steampunk | Steampunk Brass | copper, rivets, gears | steam + spinning gears | minor brass‑square, 100 |
+| watercolor | Watercolor Wash | soft paper, pastel bleeds | paint bloom | Lydian pad, 72 |
+| pixel | 16‑Bit Pixel | chunky pixel frames | pixel sprites | chiptune, 140 |
+| cosmic | Cosmic Nebula | deep‑space gradient, stars | starfield warp | ambient, 64 |
+| noir | Noir Ink | black/white/red only | smoke | minor blues, 88 |
+
+### 3.2 Requested styles
+| id | Name | Table / card | Hologram style | Music |
+|---|---|---|---|---|
+| cyberanime | Retro Anime Cyberpunk | 90s cel anime, magenta/cyan HUD | mecha HUD targeting | city‑pop funk, 108 |
+| synthwave | Neon Synthwave Glitch | sunset grid, chromatic split | RGB glitch | synthwave saw arps, 100 |
+| gummy | Glass / Gummy | translucent candy, glossy bevel | jelly wobble + bubbles | bubbly pluck, 124 |
+| renaissance | Renaissance Painting | umber oil, gold leaf | divine light rays | Aeolian lute, 76 |
+| tarot | 1800s Tarot | aged paper, woodcut lines, roman numerals | mystic sigils | Phrygian drone, 70 |
+| cel | Cel‑Shaded | thick outlines, 2‑tone shading | speed lines | upbeat major, 132 |
+| popart | Pop Art | halftone dots, primaries | comic burst "POW" | surf rock, 128 |
+| midcentury | Mid‑Century Minimal | mustard/teal/orange, atomic shapes | atomic starbursts | bossa, 92 |
+| darkfantasy | Luxury Dark Fantasy | black velvet, crimson, gold | dark flames | harmonic‑minor choir, 70 |
+| doodle | Child's Doodle | crayon on lined paper, wobbly | scribbles | toy piano, 110 |
+
+The **Theme Gallery** shows all 20 with a sample hand, a card back and a live hologram battle sample. The first 10 are the examples of popular card looks; the last 10 are the requested styles.
+
+## 4. Animation catalog
+
+### 4.1 Table movement
+| Event | Animation |
+|---|---|
+| Shuffle | Deck splits into two halves, riffles (cards interleave with a slight bend), squares up |
+| Deal | Cards fly one at a time from the deck to each seat in an arc with rotation, a soft drop shadow and a settle bounce ("hand‑placed") |
+| Place face‑down | Card slides from hand to slot, flips to its back mid‑arc, taps down |
+| Draw | Top card lifts off the deck, arcs into the hand, fan re‑spaces |
+| Play (attack) | Card lifts from hand, glows, rises into the arena as a hologram |
+| Reveal | Defender's card flips (3D rotateY) and projects its hologram |
+| Discard | Card spins lightly into the discard pile, lands askew |
+| Discard reshuffle | "Reshuffle" banner in the arena; the draw pile riffles as the discards become the new draw pile |
+| Row shuffle (Keep rule / 9 / Queen) | The 5 slots slide over each other and swap places |
+
+### 4.2 Hologram signature moves (by card attribute)
+| Card | Move | Description |
+|---|---|---|
+| Jester | Juggle | Five dice juggled in an arc, then slam down showing the sum |
+| A | Ace Strike | Lance of light. Under Reverse it shrinks into a "1" needle |
+| K | Big Swing | Wide arc slash across the target, then pivots to the neighbor |
+| Q | Switch | Swirling vortex swaps hand and row |
+| J | Slap | Giant hand slam; slap minigame starts |
+| 10 | Crown Beam | Crown descends, beam auto‑wins; the difference counts up |
+| 9 | Nine Lives | Nine cat‑eye shields absorb the hit; card flips back |
+| 8 | Wild | A wild die bursts out and rolls 8–15 |
+| 7 | Neutral Wave | Grey shockwave drains the opponent's glow |
+| 6 | Flip | Card spins and teleports the attack to a new target |
+| 5 | Reverse | Rewind arrows circle; the scale flips |
+| 4 | Low Ball | Bowling ball knocks the opponent down to a 0–5 die |
+| 3 | Reverse Wild | Twin dice tumble; the lower roll glows |
+| 2 | Multiply | Card clones ×N to match the die |
+| 1 | Nat | A d20 spins and lands |
+| 0 | Zero to Hero | Golden hero aura lifts the combo card; auto‑win |
+| 00 | Double‑O Heaven | Twin halos, two d20s; the winner's points double |
+
+### 4.3 Outcomes
+| Outcome | Animation |
+|---|---|
+| Win battle | Loser hologram shatters into particles that stream to the winner's score; "+N" pops |
+| Lose battle | Attacker hologram fizzles and drops; defender pulses |
+| Tie → War | Both holograms lock blades; screen shakes; "WAR!" banner, stack grows |
+| Win war | "WAR WON!" tag; the war stack bursts into a star fountain, the loser's card shatters; score stream to the winner's chip |
+| Lose war / full defense | "WAR LOST": the attacker's card and the war stack fade to grey and slide away; a full defense shows the "FULL DEFENSE" tag |
+| Void (9) | Shield flash; "NINE LIVES" |
+| Jack slap | Cards flip in two stacks; a hand slams the trigger card; "SLAP!" |
+| Win game | Confetti + trophy hologram + crowd swell |
+| Lose game | Lights dim, cards collapse, minor‑key sting |
+
+## 5. Sound
+- All synthesized with Tone.js. Music and effects have separate volumes and a mute.
+- **Music**: a generative loop per theme (chords + bass + arpeggio + light drums from the theme preset). It plays during the game and gets quieter during the arena. The menu uses a calmer variant.
+- **Effects**: shuffle (filtered noise riffle), deal/draw (short noise tick + pitch), place (thump), flip (swish), play (rising sweep), every special move (its own synth gesture), dice (clicky noise bursts), clash (metallic hit), win (major arpeggio), lose (falling minor), war (drum hit + low brass), slap (sharp noise crack), shuffle row, game won (fanfare), game lost (sting).
+
+## 6. Accessibility
+- Keyboard: 1–5 picks a hand card (then click a highlighted target), Esc opens the pause menu, Space (or A / L) slaps.
+- Instant speed skips the arena and shows a one‑line battle result instead.
+- Suits use both color and shape. Focus rings are visible. Holograms never flash more than 3 times per second.

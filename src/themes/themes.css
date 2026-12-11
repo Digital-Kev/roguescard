@@ -1,0 +1,152 @@
+/* Per-theme flourishes. Variables come from themes.ts; these add texture and character.
+   Selectors use [data-theme] on any ancestor so the gallery can preview every theme at once. */
+
+/* ---------- Classic Casino ---------- */
+.card[data-t='classic'].face { background: var(--card-bg) linear-gradient(160deg, #fff 0%, #f3ecd9 100%); }
+.card[data-t='classic'].back .card-back-art { border: 2px solid #fbf8ef; inset: 4px; }
+
+/* ---------- Art Deco ---------- */
+.card[data-t='deco'].face::before { content: ''; position: absolute; inset: 4px; border: 1px solid #c9a54a; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(#c9a54a, #c9a54a) top center/40% 1px no-repeat, linear-gradient(#c9a54a, #c9a54a) bottom center/40% 1px no-repeat; }
+[data-theme='deco'] .game-title { letter-spacing: .2em; text-transform: uppercase; }
+[data-t='deco'] .center .big { text-shadow: 0 0 6px rgba(230,199,112,.6); }
+
+/* ---------- Victorian ---------- */
+.card[data-t='victorian'].face::before { content: ''; position: absolute; inset: 3px; border: 3px double #8a6a3a; border-radius: 9px; pointer-events: none; }
+.card[data-t='victorian'].face::after { content: '❦'; position: absolute; top: 2px; right: 6px; font-size: calc(var(--w) * .14); color: #8a6a3a; }
+.card-sm[data-t='victorian'].face::after, .card-xs[data-t='victorian'].face::after { display: none; }
+
+/* ---------- Woodblock ---------- */
+.card[data-t='woodblock'].face { background: var(--card-bg) repeating-linear-gradient(90deg, transparent 0 7px, rgba(29,42,68,.04) 7px 8px); border-width: 3px; }
+[data-t='woodblock'] .center .big { text-shadow: 2px 2px 0 rgba(194,65,45,.35); }
+
+/* ---------- Flat ---------- */
+.card[data-t='flat'] { border: none; box-shadow: 0 6px 14px rgba(38,84,124,.18); }
+.card[data-t='flat'].face .center .big { opacity: 1; }
+[data-theme='flat'] .btn { border-width: 0; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+
+/* ---------- Steampunk ---------- */
+.card[data-t='steampunk'].face { box-shadow: inset 0 0 0 3px #a8692e, inset 0 0 12px rgba(58,36,20,.35), 0 2px 4px rgba(0,0,0,.4); }
+.card[data-t='steampunk'].face::before { content: '⚙'; position: absolute; bottom: 14%; left: 8%; font-size: calc(var(--w) * .2); color: rgba(168,105,46,.45); animation: gearSpin 8s linear infinite; }
+.card-sm[data-t='steampunk'].face::before, .card-xs[data-t='steampunk'].face::before { display: none; }
+@keyframes gearSpin { to { transform: rotate(360deg); } }
+
+/* ---------- Watercolor ---------- */
+.card[data-t='watercolor'].face { background: radial-gradient(circle at 70% 75%, rgba(217,122,138,.18), transparent 45%), radial-gradient(circle at 25% 25%, rgba(139,184,168,.2), transparent 45%), var(--card-bg); }
+[data-t='watercolor'] .center .big { filter: blur(.3px); opacity: .8; }
+
+/* ---------- Pixel ---------- */
+.card[data-t='pixel'] { border-width: 3px; box-shadow: 4px 4px 0 #1a1c2c; image-rendering: pixelated; }
+.card[data-t='pixel'].selected { box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 #1a1c2c; }
+[data-theme='pixel'] .btn, [data-theme='pixel'] .panel, [data-theme='pixel'] .seat, [data-theme='pixel'] .score-chip { border-radius: 0; }
+[data-t='pixel'] .center .big { font-family: var(--font-card); text-shadow: 2px 2px 0 rgba(0,0,0,.2); }
+
+/* ---------- Cosmic ---------- */
+.card[data-t='cosmic'].face { background: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 80% 60%, #fff, transparent), radial-gradient(ellipse at 50% 40%, #2a1f5c, #0e0b24); }
+.card[data-t='cosmic'].face .center .big { text-shadow: 0 0 12px currentColor; }
+[data-theme='cosmic'] .table-bg { animation: drift 60s linear infinite alternate; }
+@keyframes drift { to { transform: scale(1.08) rotate(1deg); } }
+
+/* ---------- Noir ---------- */
+.card[data-t='noir'].face .center .big { filter: grayscale(1); }
+[data-theme='noir'] .table-bg::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(105deg, transparent 0 18px, rgba(255,255,255,.025) 18px 19px); animation: rain 1.2s linear infinite; }
+@keyframes rain { to { background-position: -40px 120px; } }
+
+/* ---------- Retro anime cyberpunk ---------- */
+.card[data-t='cyberanime'].face { box-shadow: 0 0 0 1px #ff2a6d, 0 0 12px rgba(5,217,232,.5); }
+.card[data-t='cyberanime'].face::before { content: ''; position: absolute; inset: 3px; pointer-events: none;
+  background: linear-gradient(#05d9e8,#05d9e8) top left/10px 2px no-repeat, linear-gradient(#05d9e8,#05d9e8) top left/2px 10px no-repeat,
+    linear-gradient(#05d9e8,#05d9e8) bottom right/10px 2px no-repeat, linear-gradient(#05d9e8,#05d9e8) bottom right/2px 10px no-repeat; }
+[data-t='cyberanime'] .center .big { text-shadow: 3px 0 0 rgba(255,42,109,.7), -3px 0 0 rgba(5,217,232,.7); }
+[data-theme='cyberanime'] .game-title { font-style: italic; text-shadow: 4px 4px 0 #ff2a6d, -2px -2px 0 #05d9e8; }
+
+/* ---------- Synthwave glitch ---------- */
+.card[data-t='synthwave'].face { box-shadow: 0 0 10px #ff00a0, inset 0 0 10px rgba(43,210,255,.3); }
+[data-t='synthwave'] .center .big { text-shadow: 2px 0 #2bd2ff, -2px 0 #ff00a0; animation: glitch 3s steps(1) infinite; }
+[data-theme='synthwave'] .game-title { background: linear-gradient(#fff 0 45%, #ff6a00 55%, #ff00a0); -webkit-background-clip: text; background-clip: text; color: transparent; animation: glitch 2.5s steps(1) infinite; }
+@keyframes glitch { 0%, 92%, 100% { transform: none; } 93% { transform: translate(2px, -1px) skewX(8deg); } 95% { transform: translate(-3px, 1px); } 97% { transform: translate(1px, 0) skewX(-6deg); } }
+
+/* ---------- Glass / gummy ---------- */
+.card[data-t='gummy'] { backdrop-filter: blur(8px); box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -6px 12px rgba(255,122,198,.25), 0 8px 18px rgba(106,45,91,.2); }
+.card[data-t='gummy'].face::before { content: ''; position: absolute; left: 10%; right: 40%; top: 6%; height: 18%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.8), transparent); pointer-events: none; }
+.card[data-t='gummy'].clickable:hover { animation: jelly .5s; }
+@keyframes jelly { 30% { transform: scale(1.08, .92); } 50% { transform: scale(.94, 1.06); } 70% { transform: scale(1.03, .97); } }
+[data-theme='gummy'] .btn { box-shadow: inset 0 2px 0 rgba(255,255,255,.7); }
+
+/* ---------- Renaissance ---------- */
+.card[data-t='renaissance'].face { box-shadow: inset 0 0 0 3px #b8862b, inset 0 0 25px rgba(58,34,16,.45), 0 3px 6px rgba(0,0,0,.4); }
+[data-t='renaissance'] .center .big { text-shadow: 0 0 10px rgba(255,240,194,.8); }
+.card[data-t='renaissance'].face::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255,240,194,.35), transparent 60%); pointer-events: none; }
+
+/* ---------- 1800s Tarot ---------- */
+.card[data-t='tarot'].face::before { content: ''; position: absolute; inset: 4px; border: 2px solid #2b2118; outline: 1px solid #2b2118; outline-offset: 2px; pointer-events: none; }
+.card[data-t='tarot'].face { background: var(--card-bg) radial-gradient(ellipse, transparent 60%, rgba(43,33,24,.2)); }
+.card-sm[data-t='tarot'].face::before, .card-xs[data-t='tarot'].face::before { display: none; }
+[data-t='tarot'] .ability { font-family: var(--font-card); letter-spacing: .15em; }
+
+/* ---------- Cel-shaded ---------- */
+.card[data-t='cel'] { border-width: 3px; box-shadow: 4px 5px 0 #111; }
+[data-t='cel'] .center .big { -webkit-text-stroke: 2px #111; }
+[data-theme='cel'] .btn { border: 3px solid #111; box-shadow: 3px 3px 0 #111; }
+[data-theme='cel'] .seat, [data-theme='cel'] .panel { border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
+
+/* ---------- Pop art ---------- */
+.card[data-t='popart'] { border-width: 3px; box-shadow: 5px 5px 0 #111; }
+[data-t='popart'] .center .big { -webkit-text-stroke: 2px #111; }
+[data-theme='popart'] .game-title { -webkit-text-stroke: 3px #111; color: #ff2e63; text-shadow: 6px 6px 0 #0a3cff; transform: rotate(-3deg); }
+[data-theme='popart'] .arena-banner { background: #ffe600; color: #111; border: 4px solid #111; box-shadow: 8px 8px 0 #111; clip-path: polygon(0 10%, 8% 0, 20% 12%, 35% 0, 50% 10%, 65% 0, 80% 12%, 92% 0, 100% 10%, 95% 50%, 100% 90%, 85% 100%, 70% 88%, 50% 100%, 30% 88%, 15% 100%, 0 90%, 5% 50%); padding: 22px 40px; }
+
+/* ---------- Mid-century ---------- */
+.card[data-t='midcentury'].face::before { content: '✦'; position: absolute; top: 40%; right: 10%; font-size: calc(var(--w) * .12); color: #e9c46a; }
+.card-sm[data-t='midcentury'].face::before, .card-xs[data-t='midcentury'].face::before { display: none; }
+[data-theme='midcentury'] .btn { border-radius: 6px; }
+
+/* ---------- Dark fantasy ---------- */
+.card[data-t='darkfantasy'].face { box-shadow: inset 0 0 0 1px #b08d3c, inset 0 0 0 4px #1a0d14, inset 0 0 0 5px #b08d3c, 0 4px 12px rgba(0,0,0,.6); }
+[data-t='darkfantasy'] .center .big { text-shadow: 0 0 14px rgba(212,20,58,.6); }
+[data-theme='darkfantasy'] .game-title { text-shadow: 0 0 30px #d4143a, 0 2px 0 #000; }
+
+/* ---------- Child's doodle ---------- */
+.card[data-t='doodle'] { border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px; border-width: 3px; transform: rotate(-.6deg); }
+.card[data-t='doodle'].face .center .big { filter: url(#none); text-shadow: 1px 1px 0 rgba(0,0,0,.15), -1px 0 0 currentColor; }
+.card[data-t='doodle'].face::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-35deg, transparent 0 9px, rgba(255,176,0,.12) 9px 11px); border-radius: inherit; pointer-events: none; }
+[data-theme='doodle'] .btn { border-radius: 20px 14px 22px 12px / 12px 22px 14px 20px; }
+
+/* =================== hologram styles =================== */
+.holo-rays .holo-floor { background: repeating-conic-gradient(from 0deg, rgba(255,216,107,.5) 0 6deg, transparent 6deg 18deg); border-radius: 50% 50% 0 0; height: 160px; bottom: 0; animation: spinSlow 12s linear infinite; }
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+.holo-ghost .holo-card-wrap { filter: sepia(.6) drop-shadow(0 0 16px var(--holo-a)) !important; }
+.holo-ghost .holo-card-wrap .card { opacity: .75 !important; }
+.holo-ink .holo-card-wrap::after { background: radial-gradient(circle at 30% 70%, rgba(29,42,68,.4), transparent 50%) !important; animation: none !important; }
+.holo-ink .holo-floor { background: radial-gradient(ellipse, rgba(29,42,68,.8), transparent 70%); box-shadow: none; }
+.holo-vector .holo-card-wrap::after { background: none !important; }
+.holo-vector .holo-floor { border-radius: 8px; height: 8px; bottom: 60px; box-shadow: 0 0 0 4px var(--holo-a); }
+.holo-steam .holo-floor { background: radial-gradient(circle at 20% 50%, rgba(255,255,255,.4), transparent 30%), radial-gradient(circle at 70% 40%, rgba(255,255,255,.35), transparent 30%); animation: steam 2s ease-in-out infinite; box-shadow: none; }
+@keyframes steam { 50% { transform: translateY(-14px) scale(1.1); opacity: .6; } }
+.holo-paint .holo-card-wrap { filter: saturate(1.3) drop-shadow(0 0 20px var(--holo-a)) blur(.2px) !important; }
+.holo-paint .holo-floor { background: radial-gradient(ellipse, var(--holo-a), transparent 60%), radial-gradient(ellipse at 70% 30%, var(--holo-b), transparent 50%); filter: blur(10px); }
+.holo-pixel .holo-card-wrap::after { background: repeating-linear-gradient(0deg, rgba(115,239,247,.35) 0 4px, transparent 4px 8px), repeating-linear-gradient(90deg, rgba(115,239,247,.2) 0 4px, transparent 4px 8px) !important; animation: none !important; }
+.holo-pixel .holo-rise { animation-timing-function: steps(6) !important; }
+.holo-stars .holo-floor { background: radial-gradient(2px 2px at 20% 40%, #fff, transparent), radial-gradient(2px 2px at 60% 60%, #fff, transparent), radial-gradient(2px 2px at 80% 30%, #fff, transparent), radial-gradient(ellipse, rgba(162,155,254,.6), transparent 70%); }
+.holo-smoke .holo-card-wrap { filter: grayscale(.6) contrast(1.2) drop-shadow(0 0 18px rgba(255,255,255,.5)) !important; }
+.holo-smoke .holo-floor { background: radial-gradient(ellipse, rgba(255,255,255,.35), transparent 70%); filter: blur(8px); box-shadow: none; }
+.holo-hud .holo-card-wrap::before { content: ''; position: absolute; inset: -12px; border: 2px solid var(--holo-a); clip-path: polygon(0 0, 25% 0, 25% 3px, 3px 3px, 3px 25%, 0 25%, 0 75%, 3px 75%, 3px calc(100% - 3px), 25% calc(100% - 3px), 25% 100%, 75% 100%, 75% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 75%, 100% 75%, 100% 25%, calc(100% - 3px) 25%, calc(100% - 3px) 3px, 75% 3px, 75% 0, 100% 0, 100% 100%, 0 100%); animation: hudLock .6s ease-out both; }
+@keyframes hudLock { from { transform: scale(1.6); opacity: 0; } }
+.holo-glitch .holo-card-wrap { animation: holoGlitch 1.6s steps(1) infinite; }
+@keyframes holoGlitch { 0%, 88%, 100% { transform: none; filter: drop-shadow(0 0 14px var(--holo-a)); } 90% { transform: translate(4px, 0) skewX(10deg); filter: drop-shadow(-4px 0 0 #ff00a0) drop-shadow(4px 0 0 #2bd2ff); } 94% { transform: translate(-4px, 2px); } }
+.holo-jelly .holo-card-wrap { animation: jellyFloat 1.8s ease-in-out infinite; }
+@keyframes jellyFloat { 50% { transform: translateY(-8px) scale(1.03, .97); } }
+.holo-jelly .holo-floor { background: radial-gradient(circle at 30% 50%, rgba(255,255,255,.7) 0 6px, transparent 7px), radial-gradient(circle at 60% 30%, rgba(255,255,255,.6) 0 4px, transparent 5px), radial-gradient(ellipse, rgba(255,122,198,.5), transparent 70%); }
+.holo-divine .holo-floor { background: conic-gradient(from 180deg at 50% 0, transparent 150deg, rgba(255,240,194,.6) 170deg, rgba(255,240,194,.9) 180deg, rgba(255,240,194,.6) 190deg, transparent 210deg); border-radius: 0; height: 100%; bottom: 0; top: -60px; filter: blur(6px); box-shadow: none; }
+.holo-sigil .holo-floor { background: none; border: 2px solid var(--holo-a); box-shadow: 0 0 20px var(--holo-a), inset 0 0 20px var(--holo-a); animation: spinSlow 20s linear infinite; }
+.holo-speed .holo-floor { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,235,59,.6) 0 2deg, transparent 2deg 12deg); border-radius: 0; height: 100%; bottom: 0; mask: radial-gradient(circle, transparent 30%, #000 70%); box-shadow: none; }
+.holo-speed .holo-card-wrap { filter: drop-shadow(4px 4px 0 #111) !important; }
+.holo-pow .holo-card-wrap { filter: drop-shadow(5px 5px 0 #111) !important; }
+.holo-pow .holo-card-wrap::after { background: radial-gradient(circle, rgba(255,46,99,.35) 25%, transparent 26%) 0 0/8px 8px !important; animation: none !important; }
+.holo-pow .vs { color: #ffe600; -webkit-text-stroke: 2px #111; font-size: 3rem; }
+.holo-atomic .holo-floor { background: radial-gradient(circle, var(--holo-a) 0 6px, transparent 7px), conic-gradient(from 0deg, transparent 0 40deg, var(--holo-b) 40deg 44deg, transparent 44deg 160deg, var(--holo-b) 160deg 164deg, transparent 164deg 280deg, var(--holo-b) 280deg 284deg, transparent 284deg); mask: radial-gradient(circle, #000 60%, transparent 70%); animation: spinSlow 8s linear infinite; }
+.holo-flame .holo-floor { background: radial-gradient(ellipse at 50% 100%, rgba(212,20,58,.9), rgba(212,20,58,.3) 40%, transparent 70%); height: 120px; bottom: 10px; animation: flame .4s ease-in-out infinite alternate; filter: blur(4px); }
+@keyframes flame { to { transform: scaleY(1.15) translateY(-6px); } }
+.holo-scribble .holo-card-wrap::after { background: repeating-linear-gradient(-30deg, transparent 0 8px, rgba(255,77,77,.35) 8px 10px) !important; animation: wobble .3s steps(2) infinite !important; }
+.holo-scribble .holo-floor { background: none; border: 3px dashed var(--holo-b); box-shadow: none; animation: wobble .3s steps(2) infinite; }
+@keyframes wobble { 50% { transform: rotate(1deg) translateX(1px); } }

@@ -1,0 +1,65 @@
+# Plan.md — build plan
+
+Status key: ☐ todo · ◐ in progress · ☑ done
+
+Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–12 players, every option), production build, and in-browser play-throughs (7 players solo; 2-player pass-and-play; a hand-played war win and war loss; 12-player and phone layouts).
+
+## Phase 0 — Agreement
+- ☑ Grilling session; decisions recorded in `Spec.md` §10
+- ☑ Scaffold (Vite React TS, Tone.js, Vitest)
+- ☑ Docs: Claude.md, Spec.md, Plan.md, Style-Design.md, Read-me.md
+
+## Phase 1 — Engine (pure TS)
+- ☑ Types, seeded RNG, deck builder (64 cards × decks by player count)
+- ☑ Setup: deal 10, choose 5 face‑down
+- ☑ Turn flow: attack → reveal → resolve → refill → hand limit → next player
+- ☑ Priority table + clash resolver for all 17 card types
+- ☑ War chains, full defense
+- ☑ King swing, Queen switch, Jack slap, 6 redirect, 0 combo, 00 double
+- ☑ Scoring modes (True/Fives, Opponent/All, Defender scores), 10 difference
+- ☑ End conditions, discard reshuffle
+- ☑ Computer players (Easy/Normal/Hard) for every pending decision
+- ☑ Event log for animation and audio
+
+## Phase 2 — Verification harness
+- ☑ Rule unit tests (one per card, priority conflicts, scoring modes)
+- ☑ Seeded fuzz: thousands of computer‑only games, 2–12 players, every option; card conservation, 5/5 refills, termination, no stuck states
+
+## Phase 3 — Playable UI
+- ☑ Main menu, New Game options, pause menu
+- ☑ Board: opponents' rows, your row and hand, draw/discard piles, scoreboard, log
+- ☑ Decision prompts: setup, war target, King direction, 6 redirect, place face‑down, discard‑down
+- ☑ Pass‑and‑play hand‑over screen
+- ☑ Jack slap minigame (mouse/touch/keys)
+- ☑ Save/resume, stats
+
+## Phase 4 — Animation
+- ☑ FLIP movement for every card (deal, draw, place, discard), with a "hand‑placed" arc
+- ☑ Shuffle and deal sequences, discard reshuffle
+- ☑ Hologram arena: per‑card attack moves, dice rolls, clash, win/lose/tie/war, slap
+- ☑ Game won/lost finales
+- ☑ Speed setting, skip, reduced motion
+
+## Phase 5 — Themes
+- ☑ ThemeSpec + 20 themes (10 classic‑inspired, 10 requested styles)
+- ☑ Theme Gallery showing card + hologram battle samples per theme
+
+## Phase 6 — Audio
+- ☑ Music preset per theme (generative, Tone.js)
+- ☑ Sound effect per event; volume/mute; starts on first click
+
+## Phase 7 — Learn screens
+- ☑ How it works, Rules, Card guide (every card + every move), FAQ
+
+## Phase 8 — Polish & verify
+- ☑ `npm test`, `npm run build` clean
+- ☑ Browser play‑through: 2 players and 6+ players
+
+## Later (not in scope now)
+- Online multiplayer (engine is already serializable and deterministic)
+- Hand‑drawn/generated art assets to replace the code‑made faces
+
+## Known follow-ups
+- Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
+- Online multiplayer (see Later).
+- Sound is generated in code and was checked for errors, not tuned by ear; adjust presets in `src/audio/audio.ts` to taste.

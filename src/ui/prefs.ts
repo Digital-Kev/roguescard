@@ -1,0 +1,67 @@
+// Persistent preferences, stats and saved game (localStorage).
+import type { GameState, Settings } from '../engine/types';
+import { DEFAULT_SETTINGS } from '../engine/game';
+
+export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
+
+export interface Prefs {
+  theme: string;
+  music: number;
+  sfx: number;
+  muted: boolean;
+  speed: Speed;
+  lastSettings: Settings;
+}
+
+export interface Stats {
+  played: number;
+  won: number;
+  bestScore: number;
+  wars: number;
+  slaps: number;
+}
+
+const K_PREFS = 'roguescard.prefs.v1';
+const K_STATS = 'roguescard.stats.v1';
+const K_SAVE = 'roguescard.save.v1';
+
+export const DEFAULT_PREFS: Prefs = {
+  theme: 'classic',
+  music: 0.6,
+  sfx: 0.8,
+  muted: false,
+  // Reduced-motion users start on Instant; the Settings choice wins after that.
+  speed: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'normal',
+  lastSettings: DEFAULT_SETTINGS,
+};
+
+function read<T>(k: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(k);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const loadPrefs = () => read<Prefs>(K_PREFS, DEFAULT_PREFS);
+export const savePrefs = (p: Prefs) => localStorage.setItem(K_PREFS, JSON.stringify(p));
+export const loadStats = () => read<Stats>(K_STATS, { played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 });
+export const saveStats = (s: Stats) => localStorage.setItem(K_STATS, JSON.stringify(s));
+
+export function loadSave(): GameState | null {
+  try {
+    const raw = localStorage.getItem(K_SAVE);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as GameState;
+    return s.phase === 'over' ? null : s;
+  } catch {
+    return null;
+  }
+}
+export const saveGame = (s: GameState) => localStorage.setItem(K_SAVE, JSON.stringify(s));
+export const clearSave = () => localStorage.removeItem(K_SAVE);
+
+export function speedFactor(s: Speed): number {
+  return { slow: 1.5, normal: 1, fast: 0.45, instant: 0 }[s];
+}
