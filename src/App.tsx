@@ -6,6 +6,7 @@ import { THEME_BY_ID, THEMES, themeStyle } from './themes/themes';
 import { ThemeCtx } from './ui/themeCtx';
 import { GameScreen } from './ui/GameScreen';
 import { loadPrefs, loadSave, loadStats, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
+import { CardHoldInfo } from './ui/cardHold';
 import { Gallery, Learn, MainMenu, NewGame, SettingsPanel } from './ui/screens';
 
 type Screen = 'menu' | 'new' | 'game' | 'learn' | 'gallery';
@@ -103,6 +104,7 @@ export default function App() {
           </button>
         )}
         {settingsOpen && <SettingsPanel prefs={prefs} onChange={setPrefs} onClose={() => setSettingsOpen(false)} />}
+        <CardHoldInfo />
       </div>
     </ThemeCtx.Provider>
   );

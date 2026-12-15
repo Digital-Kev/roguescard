@@ -2,6 +2,7 @@ import { useContext, type CSSProperties, type MouseEventHandler } from 'react';
 import { CARD_INFO, SUIT_SYMBOL } from '../engine/cards';
 import type { Card } from '../engine/types';
 import { ThemeCtx } from './themeCtx';
+import { consumeHoldClick, holdHandlers } from './cardHold';
 
 const DEFAULT_GLYPHS = { K: '♚', Q: '♛', J: '♞', JESTER: '★', A: '', '00': '◎◎', '0': '◯' } as const;
 
@@ -42,7 +43,12 @@ export function CardView({ card, faceUp, size = 'md', selected, targetable, dim,
       className={cls}
       data-cid={cid ?? card.id}
       data-t={theme.id}
-      onClick={onClick}
+      {...(showFace ? holdHandlers(card) : {})}
+      onClick={(e) => {
+        // a press-and-hold that opened the info panel is not also a tap on the card
+        if (consumeHoldClick()) return;
+        onClick?.(e);
+      }}
       style={style}
       title={title ?? (faceUp || peek ? `${info.name} — ${info.short}` : 'Face-down card')}
       role={onClick ? 'button' : undefined}

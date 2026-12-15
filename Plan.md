@@ -31,6 +31,7 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ Decision prompts: setup, war target, King direction, 6 redirect, place face‑down, discard‑down
 - ☑ Pass‑and‑play hand‑over screen
 - ☑ Jack slap minigame (mouse/touch/keys)
+- ☑ Card info: hover tooltip on desktop; press and hold a card on touch screens for its value, move, rules and tip
 - ☑ Save/resume, stats
 
 ## Phase 4 — Animation

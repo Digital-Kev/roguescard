@@ -637,3 +637,18 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .arena.compact .die { --dz: 24px; }
 .tile-table .arena.compact .holo { --info-h: 30px; }
 .arena .holo-lane > .clash-reason { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: max-content; max-width: 94vw; margin-top: 4px; z-index: 2; }
+
+/* ================= press-and-hold card info (touch) ================= */
+/* stop iOS from selecting text or showing its own callout while a card is held */
+.card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hold-info-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.35); }
+.hold-info { max-width: 420px; width: 100%; background: var(--ui-bg); color: var(--ui-ink); border: 2px solid var(--accent); border-radius: 16px; padding: 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35); text-align: left; animation: holdIn .15s ease-out both; }
+.hold-info p { margin: 8px 0; line-height: 1.4; }
+.hold-info-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hold-info-head h3 { margin: 0; font-family: var(--font-card); color: var(--title-ink, var(--accent)); }
+.hold-info-value { font-weight: 800; white-space: nowrap; color: var(--accent-ink, var(--accent)); }
+.hold-info-move { opacity: .9; }
+.hold-info-tip { font-size: .92rem; opacity: .85; }
+.hold-info-close { font-size: .8rem; opacity: .6; text-align: center; margin-bottom: 0; }
+@keyframes holdIn { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .hold-info { animation: none; } }
