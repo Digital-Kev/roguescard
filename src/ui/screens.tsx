@@ -6,6 +6,7 @@ import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { Arena } from './Arena';
 import { CardView } from './CardView';
 import { ThemeCtx } from './themeCtx';
+import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
 import type { Prefs, Speed, Stats } from './prefs';
 
@@ -22,13 +23,16 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       <div className="title-fan">
         {fan.map((c, i) => <CardView key={c.id} card={c} faceUp size="lg" style={{ ['--i' as string]: i - 2 }} className="fan-card" />)}
       </div>
-      <h1 className="game-title">Rogue's Card</h1>
+      <div className="title-lockup">
+        <img className="game-logo" src={logoUrl} alt="" width={84} height={84} />
+        <h1 className="game-title">Rogue's Card</h1>
+      </div>
       <p className="tagline">War with tricks: dice, slaps and hologram battles.</p>
       <div className="menu-buttons">
         {canResume && <button className="btn primary big" onClick={onResume}>Continue game</button>}
         <button className={`btn ${canResume ? '' : 'primary'} big`} onClick={onNew}>New game</button>
         <button className="btn big" onClick={onLearn}>How to play · Rules · Cards · FAQ</button>
-        <button className="btn big" onClick={onGallery}>Theme gallery (20 designs)</button>
+        <button className="btn big" onClick={onGallery}>Theme gallery (21 designs)</button>
         <button className="btn big" onClick={onSettings}>Settings</button>
       </div>
       <p className="stats-line">Games {stats.played} · Wins {stats.won} · Best score {stats.bestScore} · Wars started {stats.wars} · Slaps won {stats.slaps}</p>
@@ -187,10 +191,12 @@ export function Gallery({ current, onPick, onBack }: { current: string; onPick: 
         <button className="btn" onClick={onBack}>← Back</button>
         <h1>Theme gallery</h1>
       </div>
+      <h2>House style</h2>
+      <div className="gallery-grid">{group('house').map(tile)}</div>
       <h2>Inspired by classic card looks</h2>
-      <div className="gallery-grid">{group('classic').map(tile)}</div>
+      <div className="gallery-grid">{group('classic').map((t, i) => tile(t, i + 1))}</div>
       <h2>Styles you requested</h2>
-      <div className="gallery-grid">{group('style').map((t, i) => tile(t, i + 3))}</div>
+      <div className="gallery-grid">{group('style').map((t, i) => tile(t, i + 4))}</div>
     </div>
   );
 }

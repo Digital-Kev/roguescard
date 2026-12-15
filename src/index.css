@@ -121,6 +121,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .fan-card { position: absolute; left: 50%; bottom: 0; margin-left: calc(var(--w) / -2); transform-origin: 50% 160%; transform: rotate(calc(var(--i) * 12deg)); animation: fanIn .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc((var(--i) + 2) * .08s); }
 @keyframes fanIn { from { transform: rotate(0) translateY(40px); opacity: 0; } }
 .game-title { font-family: var(--font-card); font-size: clamp(2.4rem, 7vw, 4.6rem); margin: 0; color: var(--title-ink, var(--accent)); text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 30px color-mix(in srgb, var(--accent) 50%, transparent); letter-spacing: .02em; }
+.title-lockup { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.game-logo { width: clamp(56px, 10vw, 84px); height: auto; border-radius: 22%; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .tagline { margin: 0 0 10px; opacity: .85; }
 .menu-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .stats-line { font-size: .85rem; opacity: .7; }

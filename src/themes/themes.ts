@@ -1,5 +1,7 @@
-// 20 themes as data. Each sets CSS variables, a hologram style and a music preset.
+// 21 themes as data. Each sets CSS variables, a hologram style and a music preset.
 // All designs are original; "classic" ones are inspired by general card-making traditions.
+// The first theme is the default: Watercolor Spade, built from the game's logo.
+import logoUrl from '../assets/logo.svg';
 
 export type HoloStyle =
   | 'scan' | 'rays' | 'ghost' | 'ink' | 'vector' | 'steam' | 'paint' | 'pixel' | 'stars' | 'smoke'
@@ -27,7 +29,7 @@ export interface MusicPreset {
 export interface ThemeSpec {
   id: string;
   name: string;
-  group: 'classic' | 'style';
+  group: 'house' | 'classic' | 'style';
   blurb: string;
   vars: Record<string, string>;
   holo: { style: HoloStyle; a: string; b: string };
@@ -53,11 +55,30 @@ const display = "'Trebuchet MS', 'Segoe UI', sans-serif";
 const kid = "'Comic Sans MS', 'Chalkboard SE', 'Segoe Print', cursive";
 const fancy = "'Palatino Linotype', 'Book Antiqua', Palatino, serif";
 
+export const DEFAULT_THEME = 'spade';
+
 export const THEMES: ThemeSpec[] = [
+  // ---------------- house style (default) ----------------
+  {
+    id: 'spade', name: 'Watercolor Spade', group: 'house',
+    blurb: 'The house look, from the game logo: blue and violet paint washes on warm paper.',
+    vars: {
+      '--bg': '#f7f1e6',
+      '--table': 'radial-gradient(circle at 22% 28%, rgba(143,193,232,.45) 0 16%, transparent 38%), radial-gradient(circle at 78% 68%, rgba(199,166,232,.42) 0 18%, transparent 42%), radial-gradient(circle at 60% 18%, rgba(63,111,181,.12) 0 10%, transparent 30%), radial-gradient(circle at 30% 85%, rgba(106,63,181,.1) 0 12%, transparent 34%), #f7f1e6',
+      '--card-bg': '#fffdf8', '--card-ink': '#2b3550', '--card-border': '#d9d2e6', '--suit-red': '#b8406a', '--suit-black': '#2b3a6b',
+      '--special-ink': '#6a3fb5', '--accent-ink': '#2f5a9e', '--title-ink': '#3f6fb5', '--on-accent': '#ffffff',
+      '--accent': '#3f6fb5', '--accent2': '#8a5cd6', '--ui-bg': 'rgba(255,253,248,.92)', '--ui-ink': '#2b3550',
+      '--font-card': fancy, '--font-ui': sans, '--radius': '14px',
+      '--back': `url("${logoUrl}") center/62% no-repeat, radial-gradient(circle at 30% 30%, rgba(143,193,232,.55), transparent 60%), radial-gradient(circle at 70% 72%, rgba(199,166,232,.55), transparent 60%), #f7f1e6`,
+      '--back-border': '#b9c8e6',
+    },
+    holo: { style: 'paint', a: '#6a3fb5', b: '#3f6fb5' },
+    music: { bpm: 80, root: 'D3', scale: LYDIAN, progression: [0, 4, 5, 3], lead: 'triangle', pad: 'sine', bass: 'sine', drums: 'soft', swing: 0.1, arp: 'updown', meter: 4, reverb: 0.5, bright: 1700 },
+  },
   // ---------------- classic-inspired ----------------
   {
-    id: 'classic', name: 'Classic Casino', group: 'classic',
-    blurb: 'Green felt, ivory stock, crisp red and black — the table everyone knows.',
+    id: 'classic', name: 'Classic Casino (Original)', group: 'classic',
+    blurb: 'The original default look. Green felt, ivory stock, crisp red and black — the table everyone knows.',
     vars: {
       '--bg': '#0b2a1c', '--table': 'radial-gradient(ellipse at center, #1f6b45 0%, #134a2f 60%, #0b2a1c 100%)',
       '--card-bg': '#fbf8ef', '--card-ink': '#1b1b1b', '--card-border': '#d8d0bd', '--suit-red': '#c8102e', '--suit-black': '#161616',

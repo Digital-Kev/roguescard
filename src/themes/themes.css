@@ -1,7 +1,13 @@
 /* Per-theme flourishes. Variables come from themes.ts; these add texture and character.
    Selectors use [data-theme] on any ancestor so the gallery can preview every theme at once. */
 
-/* ---------- Classic Casino ---------- */
+/* ---------- Watercolor Spade (house default) ---------- */
+.card[data-t='spade'].face { background: radial-gradient(circle at 78% 80%, rgba(199,166,232,.22), transparent 45%), radial-gradient(circle at 22% 20%, rgba(143,193,232,.24), transparent 45%), var(--card-bg); }
+.card[data-t='spade'].back .card-back-art { border: 2px solid rgba(63,111,181,.35); inset: 4px; }
+[data-t='spade'] .center .big { opacity: .88; }
+[data-theme='spade'] .game-title { color: var(--title-ink); text-shadow: 2px 3px 0 rgba(199,166,232,.65), -1px -1px 0 rgba(143,193,232,.6); }
+
+/* ---------- Classic Casino (Original) ---------- */
 .card[data-t='classic'].face { background: var(--card-bg) linear-gradient(160deg, #fff 0%, #f3ecd9 100%); }
 .card[data-t='classic'].back .card-back-art { border: 2px solid #fbf8ef; inset: 4px; }
 

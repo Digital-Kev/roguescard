@@ -1,6 +1,7 @@
 // Persistent preferences, stats and saved game (localStorage).
 import type { GameState, Settings } from '../engine/types';
 import { DEFAULT_SETTINGS } from '../engine/game';
+import { DEFAULT_THEME } from '../themes/themes';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 
@@ -11,6 +12,8 @@ export interface Prefs {
   muted: boolean;
   speed: Speed;
   lastSettings: Settings;
+  /** Which set of defaults these prefs were saved under (2 = Watercolor Spade default). */
+  defaultsV?: number;
 }
 
 export interface Stats {
@@ -26,7 +29,8 @@ const K_STATS = 'roguescard.stats.v1';
 const K_SAVE = 'roguescard.save.v1';
 
 export const DEFAULT_PREFS: Prefs = {
-  theme: 'classic',
+  theme: DEFAULT_THEME,
+  defaultsV: 2,
   music: 0.6,
   sfx: 0.8,
   muted: false,
@@ -44,7 +48,15 @@ function read<T>(k: string, fallback: T): T {
   }
 }
 
-export const loadPrefs = () => read<Prefs>(K_PREFS, DEFAULT_PREFS);
+export function loadPrefs(): Prefs {
+  // Check the stored version, not the merged one (the merge fills defaultsV from DEFAULT_PREFS).
+  const stored = read<Partial<Prefs>>(K_PREFS, {});
+  const p = read<Prefs>(K_PREFS, DEFAULT_PREFS);
+  // One-time move to the new default: prefs saved before it existed still say 'classic'
+  // (the old default), so switch them once. Picking Classic again afterwards sticks.
+  if (stored.theme !== undefined && (stored.defaultsV ?? 1) < 2) return { ...p, theme: p.theme === 'classic' ? DEFAULT_THEME : p.theme, defaultsV: 2 };
+  return p;
+}
 export const savePrefs = (p: Prefs) => localStorage.setItem(K_PREFS, JSON.stringify(p));
 export const loadStats = () => read<Stats>(K_STATS, { played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 });
 export const saveStats = (s: Stats) => localStorage.setItem(K_STATS, JSON.stringify(s));

@@ -31,12 +31,19 @@
 ```
 Phone (under 700 px wide): the opponents become a horizontal scroller; the hand fans tighter. Crowded tables (10–12 players) cap the opponents area so the hand stays on screen.
 
-## 3. The 20 themes
+## 3. The 21 themes
+
+### 3.0 House style (default)
+| id | Name | Table / card | Hologram style | Music |
+|---|---|---|---|---|
+| spade | Watercolor Spade | warm paper with blue and violet washes, logo on the card back | paint bloom (violet/blue) | Lydian, soft drums, 80 |
+
+The logo and app icon are the Watercolor Spade: a blue watercolor spade with a smaller violet spade centred inside it, over a pale blue and a lilac circle (`src/assets/logo.svg`, `public/favicon.svg`, PNG icons in `public/`).
 
 ### 3.1 Inspired by classic card styles (original designs)
 | id | Name | Table / card | Hologram style | Music |
 |---|---|---|---|---|
-| classic | Classic Casino | green felt, ivory cards, serif | cyan scanlines | lounge, Dorian, 96 bpm |
+| classic | Classic Casino (Original) — the first default | green felt, ivory cards, serif | cyan scanlines | lounge, Dorian, 96 bpm |
 | deco | Art Deco Gold | black lacquer, gold fan backs | gold sunrays | Mixolydian swing, 110 |
 | victorian | Victorian Ornate | burgundy velvet, filigree borders | sepia ghost | harmonic‑minor waltz, 84 |
 | woodblock | Ukiyo Woodblock | indigo waves, washi paper | ink brush strokes | pentatonic pluck, 80 |
@@ -61,7 +68,7 @@ Phone (under 700 px wide): the opponents become a horizontal scroller; the hand 
 | darkfantasy | Luxury Dark Fantasy | black velvet, crimson, gold | dark flames | harmonic‑minor choir, 70 |
 | doodle | Child's Doodle | crayon on lined paper, wobbly | scribbles | toy piano, 110 |
 
-The **Theme Gallery** shows all 20 with a sample hand, a card back and a live hologram battle sample. The first 10 are the examples of popular card looks; the last 10 are the requested styles.
+The **Theme Gallery** shows all 21 with a sample hand, a card back and a live hologram battle sample. The house style comes first, then the 10 examples of popular card looks, then the 10 requested styles.
 
 ## 4. Animation catalog
 

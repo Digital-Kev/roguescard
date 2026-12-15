@@ -138,7 +138,7 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Defender scores | Off / On | Off |
 | Animation speed | Slow / Normal / Fast / Instant | Normal |
 | Music / effects volume | 0–100 | 60 / 80 |
-| Theme | 20 themes | Classic Casino |
+| Theme | 21 themes | Watercolor Spade (the old default, Classic Casino, is kept as "Classic Casino (Original)") |
 
 ## 9. End of game
 - **Points mode**: as soon as a player's score reaches the target, they win.

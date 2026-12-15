@@ -23,7 +23,7 @@ Open http://localhost:5173.
 - Suit advantage ♥ > ♠ > ♦ > ♣ > ♥ (+2)
 - Options: target score, True or Fives scoring, opponent‑only or all‑cards counting, attack‑loss rule, defender scoring
 - Hologram battles with a signature move per card, plus a Jack slap minigame
-- 20 themes, each with its own generated music
+- 21 themes, each with its own generated music (default: Watercolor Spade, matching the logo)
 - In‑game How it works, Rules, Card guide and FAQ
 
 ## Docs

@@ -42,7 +42,8 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ Speed setting, skip, reduced motion
 
 ## Phase 5 — Themes
-- ☑ ThemeSpec + 20 themes (10 classic‑inspired, 10 requested styles)
+- ☑ ThemeSpec + 21 themes (Watercolor Spade house default, 10 classic‑inspired, 10 requested styles)
+- ☑ Watercolor Spade logo and app icons (favicon, home‑screen icons, web manifest)
 - ☑ Theme Gallery showing card + hologram battle samples per theme
 
 ## Phase 6 — Audio
