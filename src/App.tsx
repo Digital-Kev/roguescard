@@ -7,6 +7,8 @@ import { ThemeCtx } from './ui/themeCtx';
 import { GameScreen } from './ui/GameScreen';
 import { loadPrefs, loadSave, loadStats, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
 import { CardHoldInfo } from './ui/cardHold';
+import { primeSpeech } from './ui/Coach';
+import { tutorialSettings } from './tutorial/script';
 import { Gallery, Learn, MainMenu, NewGame, SettingsPanel } from './ui/screens';
 
 type Screen = 'menu' | 'new' | 'game' | 'learn' | 'gallery';
@@ -17,7 +19,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [learnOverlay, setLearnOverlay] = useState(false);
-  const [game, setGame] = useState<{ state: GameState; events: GameEvent[]; key: number } | null>(null);
+  const [game, setGame] = useState<{ state: GameState; events: GameEvent[]; key: number; tutorial?: boolean } | null>(null);
   const [save, setSave] = useState<GameState | null>(loadSave);
   const theme = THEME_BY_ID[prefs.theme] ?? THEMES[0];
 
@@ -52,6 +54,15 @@ export default function App() {
     });
   }, []);
 
+  const startTutorial = () => {
+    primeSpeech(); // iOS: speech must first start inside a tap
+    setPrefs((p) => ({ ...p, tutorialOffered: true }));
+    const g = createGame(tutorialSettings());
+    setGame({ state: g.state, events: g.events, key: Date.now(), tutorial: true });
+    setScreen('game');
+  };
+  const skipTutorialOffer = () => setPrefs((p) => ({ ...p, tutorialOffered: true }));
+
   const start = (s: Settings) => {
     setPrefs((p) => ({ ...p, lastSettings: s }));
     const g = createGame(s);
@@ -70,7 +81,8 @@ export default function App() {
       <div className="app" data-theme={theme.id}>
         <div className="table-bg" />
         {screen === 'menu' && (
-          <MainMenu canResume={!!save} stats={stats} onResume={resume} onNew={() => setScreen('new')} onLearn={() => setScreen('learn')} onGallery={() => setScreen('gallery')} onSettings={() => setSettingsOpen(true)} />
+          <MainMenu canResume={!!save} stats={stats} onResume={resume} onTutorial={startTutorial}
+            offerTutorial={!prefs.tutorialOffered} onSkipOffer={skipTutorialOffer} onNew={() => setScreen('new')} onLearn={() => setScreen('learn')} onGallery={() => setScreen('gallery')} onSettings={() => setSettingsOpen(true)} />
         )}
         {screen === 'new' && <NewGame initial={prefs.lastSettings} onStart={start} onBack={() => setScreen('menu')} />}
         {screen === 'learn' && <Learn onBack={() => setScreen('menu')} />}
@@ -83,6 +95,15 @@ export default function App() {
             prefs={prefs}
             theme={theme}
             onStats={onStats}
+            onPrefs={setPrefs}
+            tutorial={game.tutorial}
+            onTutorialChoice={(c) => {
+              if (c === 'replay') startTutorial();
+              else {
+                setSave(loadSave());
+                setScreen(c === 'real' ? 'new' : 'menu');
+              }
+            }}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenLearn={() => setLearnOverlay(true)}
             onExit={() => {

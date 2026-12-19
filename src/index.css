@@ -652,3 +652,39 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .hold-info-close { font-size: .8rem; opacity: .6; text-align: center; margin-bottom: 0; }
 @keyframes holdIn { from { opacity: 0; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .hold-info { animation: none; } }
+
+/* ================= tutorial coach (the Jester) ================= */
+.coach { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 19vh); transform: translateX(-50%); z-index: 110;
+  width: min(560px, calc(100vw - 20px)); display: flex; align-items: flex-end; gap: 6px; pointer-events: none; animation: fadeIn .25s; }
+.coach > * { pointer-events: auto; }
+.coach-jester { flex: 0 0 auto; width: 74px; height: 100px; }
+.coach-jester.big { width: 96px; height: 128px; margin: 0 auto; }
+.coach-bubble { position: relative; flex: 1; background: var(--ui-bg); color: var(--ui-ink); border: 2px solid var(--accent); border-radius: 18px;
+  padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-align: left; }
+.coach-bubble::before { content: ''; position: absolute; left: -11px; bottom: 22px; border: 10px solid transparent; border-right-color: var(--accent); border-left: 0; }
+.coach-bubble p { margin: 0 0 8px; font-size: 1.08rem; line-height: 1.45; }
+.coach-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.coach-actions .btn { padding: 6px 14px; }
+.coach-voice { font-size: 1.1rem; margin-right: auto; }
+.coach-tip { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: auto; right: 10px; transform: none; width: min(380px, calc(100vw - 20px)); }
+.coach-tip .coach-bubble p { font-size: .95rem; }
+.coach-tip .coach-jester { width: 54px; height: 74px; }
+
+/* the card the coach wants: a pulsing ring; everything else steps back */
+.card.coach-glow { box-shadow: 0 0 0 3px var(--accent), 0 0 18px 4px var(--accent); animation: coachPulse 1.1s ease-in-out infinite; z-index: 3; }
+.my-hand .card.coach-glow { transform: rotate(var(--rot, 0deg)) translateY(calc(var(--drop, 0px) - 12px)); }
+.card.coach-dim { opacity: .45; filter: saturate(.5); }
+@keyframes coachPulse { 50% { box-shadow: 0 0 0 3px var(--accent), 0 0 28px 8px var(--accent); } }
+
+.tutorial-finish .panel, .tutorial-offer .panel { max-width: 460px; }
+.tutorial-finish h1, .tutorial-offer h2 { margin: 0; font-family: var(--font-card); color: var(--title-ink, var(--accent)); }
+
+@media (max-width: 700px) {
+  .coach { top: calc(env(safe-area-inset-top, 0px) + 14vh); }
+  .coach-jester { width: 54px; height: 74px; }
+  .coach-bubble p { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.coach-glow { animation: none; }
+  .coach { animation: none; }
+}

@@ -6,13 +6,15 @@ import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { Arena } from './Arena';
 import { CardView } from './CardView';
 import { ThemeCtx } from './themeCtx';
+import { HoloFigure } from './HoloFigure';
 import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
 import type { Prefs, Speed, Stats } from './prefs';
 
 // ------------------------------------------------------------------ Main menu
-export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings }: {
+export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings, onTutorial, offerTutorial, onSkipOffer }: {
   canResume: boolean; stats: Stats; onResume: () => void; onNew: () => void; onLearn: () => void; onGallery: () => void; onSettings: () => void;
+  onTutorial: () => void; offerTutorial: boolean; onSkipOffer: () => void;
 }) {
   const fan: Card[] = [
     { id: 'm1', rank: 'JESTER', suit: null }, { id: 'm2', rank: 'A', suit: 'S' }, { id: 'm3', rank: 'K', suit: 'H' },
@@ -31,10 +33,24 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       <div className="menu-buttons">
         {canResume && <button className="btn primary big" onClick={onResume}>Continue game</button>}
         <button className={`btn ${canResume ? '' : 'primary'} big`} onClick={onNew}>New game</button>
+        <button className="btn big" onClick={onTutorial}>★ Tutorial: learn by playing</button>
         <button className="btn big" onClick={onLearn}>How to play · Rules · Cards · FAQ</button>
         <button className="btn big" onClick={onGallery}>Theme gallery (21 designs)</button>
         <button className="btn big" onClick={onSettings}>Settings</button>
       </div>
+      {offerTutorial && (
+        <div className="overlay tutorial-offer">
+          <div className="panel">
+            <div className="coach-jester fig-actor big"><HoloFigure card={{ id: 'coach', rank: 'JESTER', suit: null }} pose="idle" /></div>
+            <h2>New here?</h2>
+            <p>The Jester can show you how to play in a quick practice game.</p>
+            <div className="menu-buttons">
+              <button className="btn primary big" onClick={onTutorial}>Yes, show me!</button>
+              <button className="btn big" onClick={onSkipOffer}>Skip, I know how to play</button>
+            </div>
+          </div>
+        </div>
+      )}
       <p className="stats-line">Games {stats.played} · Wins {stats.won} · Best score {stats.bestScore} · Wars started {stats.wars} · Slaps won {stats.slaps}</p>
     </div>
   );
@@ -139,6 +155,12 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
         </Field>
         <Field label="Check sound" hint="On iPhone/iPad, sound plays even with the silent switch on. Turn up the media volume if you hear nothing.">
           <button className="btn" onClick={() => testSound()}>🔊 Play test sound</button>
+        </Field>
+        <Field label="Jester tips" hint="A one-time tip the first time each special card battles in a real game">
+          <Seg value={prefs.jesterTips ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => set('jesterTips', v === 'on')} />
+        </Field>
+        <Field label="Tutorial voice" hint="The Jester reads tutorial tips aloud">
+          <Seg value={prefs.coachVoice ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => set('coachVoice', v === 'on')} />
         </Field>
         <Field label="Animation speed" hint="Instant skips battle animations and shows a one-line result instead">
           <Seg<Speed> value={prefs.speed} options={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]} onChange={(v) => set('speed', v)} />

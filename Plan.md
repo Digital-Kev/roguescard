@@ -31,6 +31,7 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ Decision prompts: setup, war target, King direction, 6 redirect, place face‑down, discard‑down
 - ☑ Pass‑and‑play hand‑over screen
 - ☑ Jack slap minigame (mouse/touch/keys)
+- ☑ Tutorial: the Jester guides a set-up practice game vs Rook (hide cards, attack, suits, war, Jester dice, 10, Jack slap), read aloud, offered on first launch; "You're ready!" screen; one-time Jester tips for other specials in real games (`src/tutorial/`, `src/ui/Coach.tsx`)
 - ☑ Card info: hover tooltip on desktop; press and hold a card on touch screens for its value, move, rules and tip
 - ☑ Save/resume, stats
 

@@ -12,6 +12,14 @@ export interface Prefs {
   muted: boolean;
   speed: Speed;
   lastSettings: Settings;
+  /** Tutorial coach reads its tips aloud. */
+  coachVoice: boolean;
+  /** One-time Jester tips for special cards in real games. */
+  jesterTips: boolean;
+  /** Card ranks that already had a Jester tip. */
+  seenTips: string[];
+  /** The first-launch tutorial offer was answered. */
+  tutorialOffered: boolean;
   /** Which set of defaults these prefs were saved under (2 = Watercolor Spade default). */
   defaultsV?: number;
 }
@@ -31,6 +39,10 @@ const K_SAVE = 'roguescard.save.v1';
 export const DEFAULT_PREFS: Prefs = {
   theme: DEFAULT_THEME,
   defaultsV: 2,
+  coachVoice: true,
+  jesterTips: true,
+  seenTips: [],
+  tutorialOffered: false,
   music: 0.6,
   sfx: 0.8,
   muted: false,

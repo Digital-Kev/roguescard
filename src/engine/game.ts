@@ -70,6 +70,16 @@ export function createGame(settings: Settings): { state: GameState; events: Game
   }
   const events: Ev = [];
   s.draw = shuffle(s, buildDecks(decksFor(n)));
+  if (settings.preset?.length) {
+    // Move the preset cards to the top of the pile (the end of the array; pop deals from there).
+    const top: Card[] = [];
+    for (const id of settings.preset) {
+      const i = s.draw.findIndex((c) => c.id === id);
+      if (i < 0) fail(`Preset card ${id} is not in the deck.`);
+      top.push(s.draw.splice(i, 1)[0]);
+    }
+    s.draw.push(...top.reverse());
+  }
   s.totalCards = s.draw.length;
   events.push({ type: 'shuffle', count: s.draw.length });
   // Deal 10 to each, one at a time round-robin.

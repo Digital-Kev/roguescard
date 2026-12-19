@@ -28,6 +28,8 @@ export interface Settings {
   lossRule: LossRule;
   defenderScores: boolean;
   seed: number;
+  /** Tutorial only: card ids to put on top of the shuffled pile, in dealing order (first id is dealt first). */
+  preset?: string[];
 }
 
 export interface Player {

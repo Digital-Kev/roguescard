@@ -4,7 +4,7 @@ import { sfx, setMusic } from '../audio/audio';
 import { decide } from '../engine/ai';
 import { CARD_INFO, cardName } from '../engine/cards';
 import { apply, pending, RuleError } from '../engine/game';
-import type { Action, Card, GameEvent, GameState, Pending, Player } from '../engine/types';
+import type { Action, Card, GameEvent, GameState, Pending, Player, Rank } from '../engine/types';
 import type { ThemeSpec } from '../themes/themes';
 import { Arena, ARENA_EVENTS, type ArenaResume } from './Arena';
 import { CardView } from './CardView';
@@ -12,6 +12,7 @@ import { useCardFlip } from './flip';
 import { confetti } from './particles';
 import { clearSave, saveGame, speedFactor, type Prefs, type Stats } from './prefs';
 import { SlapGame } from './SlapGame';
+import { CoachBubble, JesterTip, newTipRanks, stopSpeaking, TutorialFinish, useTutorial, type FinishChoice } from './Coach';
 
 interface Props {
   initial: GameState;
@@ -22,11 +23,15 @@ interface Props {
   onOpenSettings: () => void;
   onOpenLearn: () => void;
   onStats: (fn: (s: Stats) => Stats) => void;
+  onPrefs: (fn: (p: Prefs) => Prefs) => void;
+  /** Run the Jester's guided tutorial on this (set-up) game. */
+  tutorial?: boolean;
+  onTutorialChoice?: (c: Exclude<FinishChoice, 'keep'>) => void;
 }
 
 type Target = { playerId: number; slot: number };
 
-export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats }: Props) {
+export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, onTutorialChoice }: Props) {
   const [state, setState] = useState(initial);
   const [arena, setArena] = useState<{ script: GameEvent[]; resume: ArenaResume | null } | null>(null);
   const [arenaDocked, setArenaDocked] = useState(false);
@@ -47,6 +52,10 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const pend = useMemo(() => pending(state), [state]);
   const hotSeat = humans.length > 1;
   const statsDone = useRef(false);
+  const tut = useTutorial(tutorial, state, pend, !!arena || dealing || pend.kind === 'slap', selected, prefs.coachVoice);
+  const tutRef = useRef(tut);
+  tutRef.current = tut;
+  const [tips, setTips] = useState<Rank[]>([]);
 
   useEffect(() => setMusic(theme.music, 'game'), [theme]);
 
@@ -77,15 +86,21 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       setVersion((v) => v + 1);
       setSelected([]);
       setZeroOn(false);
+      if (tutorial) return;
       if (s.phase === 'over') clearSave();
       else saveGame(s);
     },
-    [],
+    [tutorial],
   );
 
   const dispatch = useCallback(
     (action: Action) => {
       if (nextState.current) return; // a battle animation is playing; its result isn't committed yet
+      const actor = 'playerId' in action ? action.playerId : null;
+      if (actor !== null && state.players[actor].isHuman && !tutRef.current.actionAllowed(action)) {
+        sfx('error');
+        return;
+      }
       let r: { state: GameState; events: GameEvent[] };
       try {
         r = apply(state, action);
@@ -97,12 +112,21 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         }
         throw e;
       }
+      tutRef.current.onEvents(r.events);
+      if (!tutorial && prefs.jesterTips) {
+        const fresh = newTipRanks(r.events, prefs.seenTips, viewer);
+        if (fresh.length) {
+          setTips((q) => [...q, ...fresh.filter((k) => !q.includes(k))]);
+          onPrefs((p) => ({ ...p, seenTips: [...p.seenTips, ...fresh.filter((k) => !p.seenTips.includes(k))] }));
+        }
+      }
       // table sounds
       for (const e of r.events) {
         if (e.type === 'draw') sfx('draw');
         else if (e.type === 'placeFaceDown') sfx('place');
         else if (e.type === 'rowShuffle') setTimeout(() => sfx('rowShuffle'), 200);
         else if (e.type === 'discard') sfx('discard');
+        if (tutorial) continue;
         if (e.type === 'war' && state.players[e.attackerId].isHuman) onStats((st) => ({ ...st, wars: st.wars + 1 }));
         if (e.type === 'slap' && state.players[e.winnerId].isHuman) onStats((st) => ({ ...st, slaps: st.slaps + 1 }));
       }
@@ -131,7 +155,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         commit(r.state);
       }
     },
-    [state, speed, commit, onStats],
+    [state, speed, commit, onStats, onPrefs, tutorial, prefs.jesterTips, prefs.seenTips, viewer],
   );
 
   const arenaDone = useCallback(() => {
@@ -144,7 +168,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   // AI driver + hot-seat handoff
   useEffect(() => {
-    if (arena || dealing || menuOpen || handoff !== null) return;
+    if (arena || dealing || menuOpen || handoff !== null || tips.length > 0) return; // a Jester tip waits for "Got it"
     if (pend.kind === 'over' || pend.kind === 'slap') return;
     const p = state.players[pend.playerId];
     if (p.isHuman) {
@@ -152,17 +176,21 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       return;
     }
     const delay = (pend.kind === 'attack' ? 700 : 450) * Math.max(speed, 0.1) + 60;
+    if (tutRef.current.botMove() === 'wait') return;
     const t = setTimeout(() => {
-      const a = decide(state, pend);
+      const m = tutRef.current.botMove();
+      if (m === 'wait') return;
+      const a = m ?? decide(state, pend);
       if (a) dispatch(a);
     }, delay);
     return () => clearTimeout(t);
-  }, [state, pend, arena, dealing, menuOpen, handoff, hotSeat, viewer, speed, dispatch]);
+  }, [state, pend, arena, dealing, menuOpen, handoff, hotSeat, viewer, speed, dispatch, tut.stepKey, tips.length]);
 
   // game over effects + stats
   useEffect(() => {
     if (state.phase !== 'over' || statsDone.current) return;
     statsDone.current = true;
+    if (tutorial) return;
     const humanWon = state.winners.some((w) => state.players[w].isHuman);
     const best = Math.max(...state.players.filter((p) => p.isHuman).map((p) => p.score), 0);
     onStats((s) => ({ ...s, played: s.played + 1, won: s.won + (humanWon ? 1 : 0), bestScore: Math.max(s.bestScore, best) }));
@@ -170,7 +198,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       sfx('gameWin');
       if (speed > 0) confetti([theme.holo.a, theme.holo.b, theme.vars['--accent'], '#ffffff']);
     } else sfx('gameLose');
-  }, [state, onStats, speed, theme]);
+  }, [state, onStats, speed, theme, tutorial]);
 
   // keyboard shortcuts: 1–7 select hand card
   useEffect(() => {
@@ -202,7 +230,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   function toggleCard(c: Card) {
     const lim = selectLimit(myTurnPend);
-    if (!lim) return;
+    if (!lim || !tut.cardAllowed(c.id)) return;
     sfx('click');
     const pk = myTurnPend!.kind;
     if ((pk === 'attack' || pk === 'war') && c.rank === '0' && selected.length === 1 && selected[0] !== c.id) {
@@ -225,7 +253,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const selCard = selected.length === 1 ? me.hand.find((c) => c.id === selected[0]) : undefined;
 
   const targetable = (t: Target): boolean => {
-    if (!myTurnPend) return false;
+    if (!myTurnPend || !tut.targetAllowed(t.playerId, t.slot)) return false;
     const p = myTurnPend;
     const pl = state.players[t.playerId];
     if (!pl.row[t.slot]) return false;
@@ -259,7 +287,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       return <span className="muted">{p ? youText(`${p.name} is ${verb(pend.kind)}…`) : ''}</span>;
     }
     const p = myTurnPend;
-    const autoBtn = (
+    const autoBtn = tut.active ? null : (
       <button className="btn ghost" onClick={() => { const a = decide(state, p); if (a) dispatch(a); }}>
         Auto
       </button>
@@ -268,7 +296,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       case 'setupPlace':
         return (
           <>
-            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5). Tip: 9, 10, Jester, 6 and J defend well.</span>
+            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5).{tut.active ? '' : ' Tip: 9, 10, Jester, 6 and J defend well.'}</span>
             <button className="btn primary" disabled={selected.length !== 5} onClick={() => dispatch({ type: 'setupPlace', playerId: viewer, cardIds: selected })}>Place face down</button>
             {autoBtn}
           </>
@@ -327,6 +355,9 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         return null;
     }
   }
+
+  const coachOn = tut.active && !!tut.bubble && !tut.bubble.next;
+  const coachClass = (id: string) => (!coachOn || selected.includes(id) ? '' : tut.cardAllowed(id) ? 'coach-glow' : 'coach-dim');
 
   const opponents = state.players.filter((p) => p.id !== viewer);
   const ownRowTargetable = myTurnPend?.kind === 'redirect';
@@ -408,7 +439,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
           {(dealing ? [] : me.hand).map((c, i) => (
             <CardView key={c.id} card={c} faceUp={showMyHand} size="lg" selected={selected.includes(c.id) || (zeroOn && zeroCard?.id === c.id)}
               onClick={showMyHand && selectLimit(myTurnPend) ? () => toggleCard(c) : undefined}
-              style={fanStyle(i, me.hand.length)} className="in-hand" />
+              style={fanStyle(i, me.hand.length)} className={`in-hand ${coachClass(c.id)}`} />
           ))}
         </div>
       </section>
@@ -442,13 +473,25 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
             <button className="btn primary big" onClick={() => setMenuOpen(false)}>Resume</button>
             <button className="btn big" onClick={() => { setMenuOpen(false); onOpenSettings(); }}>Settings</button>
             <button className="btn big" onClick={() => { setMenuOpen(false); onOpenLearn(); }}>Rules & cards</button>
-            <button className="btn big" onClick={onExit}>Save & quit to menu</button>
+            <button className="btn big" onClick={onExit}>{tutorial ? 'Quit the tutorial' : 'Save & quit to menu'}</button>
           </div>
         </div>
       )}
 
       {state.phase === 'over' && !arena && (
-        <GameOver state={state} onExit={() => { clearSave(); onExit(); }} />
+        <GameOver state={state} onExit={() => { if (!tutorial) clearSave(); onExit(); }} />
+      )}
+
+      {tut.bubble && !menuOpen && (
+        <CoachBubble text={tut.bubble.text} onNext={tut.bubble.next ? tut.next : undefined} voice={prefs.coachVoice}
+          onVoice={() => { if (prefs.coachVoice) stopSpeaking(); onPrefs((p) => ({ ...p, coachVoice: !p.coachVoice })); }}
+          onSkip={() => { stopSpeaking(); onTutorialChoice?.('menu'); }} />
+      )}
+      {tut.finished && (
+        <TutorialFinish onChoose={(c) => (c === 'keep' ? tut.keepPlaying() : onTutorialChoice?.(c))} />
+      )}
+      {!tutorial && tips.length > 0 && !arena && pend.kind !== 'slap' && handoff === null && !menuOpen && (
+        <JesterTip rank={tips[0]} onClose={() => setTips((q) => q.slice(1))} />
       )}
     </div>
   );

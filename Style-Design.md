@@ -135,6 +135,9 @@ Sequence: rise from the card → travel to the target → tap → flip → defen
 | Win game | Confetti + trophy hologram + crowd swell |
 | Lose game | Lights dim, cards collapse, minor‑key sting |
 
+## 4b. Tutorial coach
+The Jester (the game's own hologram figure) guides new players through a set-up practice game against Rook. A speech bubble sits in the upper middle of the table, with a voice on/off button, Skip and Next. During a lesson only the card or target the Jester asks for can be tapped: it gets a pulsing ring in the theme accent, and the other hand cards fade back. Tips are read aloud with the device's built-in voice (Settings → Tutorial voice). In real games a smaller Jester tip appears bottom right the first time each special card battles (Settings → Jester tips); the game waits until "Got it".
+
 ## 5. Sound
 - All synthesized with Tone.js. Music and effects have separate volumes and a mute, and run through a master compressor + limiter so they are loud enough on phone speakers.
 - **Starting sound**: browsers only allow audio after a tap/click/key. The game listens on every gesture type (a touch `pointerdown` does not count on phones), resumes audio whenever the phone suspended it, and asks iOS for media playback so the silent switch does not mute it. A "Tap for sound" pill shows until audio is running; Settings has a test sound.
