@@ -6,7 +6,9 @@ import { CARD_INFO, cardName } from '../engine/cards';
 import { apply, pending, RuleError } from '../engine/game';
 import type { Action, Card, GameEvent, GameState, Pending, Player, Rank } from '../engine/types';
 import type { ThemeSpec } from '../themes/themes';
-import { Arena, ARENA_EVENTS, type ArenaResume } from './Arena';
+import { ARENA_EVENTS, type ArenaResume } from './Arena';
+import { BattleArena } from './HoloArena';
+import { warmUp } from '../holo/engine';
 import { CardView } from './CardView';
 import { useCardFlip } from './flip';
 import { confetti } from './particles';
@@ -65,6 +67,13 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const [tips, setTips] = useState<Rank[]>([]);
 
   useEffect(() => setMusic(theme.music, 'game'), [theme]);
+
+  // sculpt the hologram fighters while the cards are dealt and placed
+  useEffect(() => {
+    if (speed <= 0) return;
+    const t = setTimeout(warmUp, 400);
+    return () => clearTimeout(t);
+  }, [speed]);
 
   // initial shuffle + deal
   useEffect(() => {
@@ -461,7 +470,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
       {toast && <div className="toast">{toast}</div>}
 
-      {arena && <Arena script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
+      {arena && <BattleArena script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
 
       {!arena && pend.kind === 'slap' && (
         <SlapGame setup={pend.setup} players={state.players} speed={speed} paused={paused || menuOpen || handoff !== null} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />

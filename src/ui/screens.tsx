@@ -9,7 +9,7 @@ import { ThemeCtx } from './themeCtx';
 import { HoloFigure } from './HoloFigure';
 import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
-import type { Prefs, Speed, Stats } from './prefs';
+import { TEST_LABEL, type Prefs, type Speed, type Stats } from './prefs';
 
 // ------------------------------------------------------------------ Main menu
 export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings, onTutorial, offerTutorial, onSkipOffer }: {
@@ -28,6 +28,7 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       <div className="title-lockup">
         <img className="game-logo" src={logoUrl} alt="" width={84} height={84} />
         <h1 className="game-title">Rogue's Card</h1>
+        {TEST_LABEL && <p className="test-label">{TEST_LABEL}</p>}
       </div>
       <p className="tagline">War with tricks: dice, slaps and hologram battles.</p>
       <div className="menu-buttons">

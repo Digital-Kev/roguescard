@@ -689,3 +689,44 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
   .card.coach-glow { animation: none; }
   .coach { animation: none; }
 }
+
+/* ================= glass hologram battles (src/holo) ================= */
+.holo3d { font-synthesis: none; } /* no smeared fake bold on the display fonts */
+.holo3d-host, .holo3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.holo3d-host { opacity: 0; transition: opacity .35s; }
+.holo3d.on .holo3d-host { opacity: 1; }
+/* points fly back to the table: let it show through */
+.holo3d.leave .holo3d-host { opacity: .12; transition: opacity .5s .1s; }
+.holo3d.leave .holo3d-side, .holo3d.leave .clash-reason, .holo3d.leave .holo3d-war { opacity: 0; }
+.card.holo-pick { outline: 3px solid var(--holo-a); outline-offset: 3px; box-shadow: 0 0 26px var(--holo-a); }
+.holo3d-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.holo3d.leave .holo3d-labels { display: none; }
+.holo3d-labels b { position: absolute; left: 0; top: 0; color: #fff; font: 900 clamp(1.3rem, 4vw, 2rem)/1 var(--font-card); text-shadow: 0 0 10px #000, 0 2px 3px #000; }
+.holo3d-side { position: absolute; top: calc(14px + env(safe-area-inset-top)); max-width: 44vw; color: #fff; text-shadow: 0 1px 4px #000, 0 0 12px #000; transition: opacity .3s; pointer-events: none; }
+.holo3d-side.atk { left: calc(16px + env(safe-area-inset-left)); text-align: left; }
+.holo3d-side.def { right: calc(16px + env(safe-area-inset-right)); text-align: right; }
+.holo3d-side.lost { opacity: .5; }
+.holo3d-side .h-name { font-weight: 800; font-size: 1.05rem; }
+.holo3d-side .h-card { font: 800 1.25rem/1.2 var(--font-card); }
+.holo3d-side .h-move { font-size: .85rem; opacity: .9; margin-top: 2px; }
+.holo3d-side .h-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.holo3d-side.def .h-row { flex-direction: row-reverse; }
+.holo3d-side .battle-value { font-size: clamp(2.2rem, 7vw, 3.4rem); }
+.holo3d-side .dice-row { margin-bottom: 10px; text-shadow: none; }
+.holo3d-side .die small { color: #fff; }
+.holo3d-war { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: #b00020; color: #fff; font: 800 .85rem/1.2 var(--font-ui); }
+.holo3d .clash-reason { position: absolute; bottom: calc(66px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; color: #fff; text-shadow: 0 1px 4px #000; }
+.holo3d .result-tag { top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); }
+.holo3d .result-tag { color: #fff; -webkit-text-fill-color: #fff; background: rgba(8, 6, 24, .72); border: 2px solid var(--holo-a); text-shadow: 0 2px 6px #000; }
+.holo3d .result-tag.r-lose, .holo3d .result-tag.r-warLose, .holo3d .result-tag.r-fullDefense, .holo3d .result-tag.r-void { border-color: var(--holo-b); }
+.holo3d .arena-banner { top: 26%; }
+.holo3d .skip-btn { min-height: 44px; }
+@media (max-width: 520px) {
+  .holo3d-side .h-name { font-size: .9rem; }
+  .holo3d-side .h-card { font-size: 1rem; }
+  .holo3d-side .h-move { font-size: .75rem; }
+  .holo3d-side .die { --dz: 24px; }
+  .holo3d .result-tag { font-size: 1.25rem; white-space: nowrap; }
+  .holo3d .arena-banner { white-space: normal; width: 88vw; }
+}
+.test-label { margin: 4px 0 0; padding: 4px 12px; border-radius: 999px; display: inline-block; background: #b00020; color: #fff; font-weight: 700; font-size: .85rem; }

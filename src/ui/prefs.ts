@@ -32,9 +32,13 @@ export interface Stats {
   slaps: number;
 }
 
-const K_PREFS = 'roguescard.prefs.v1';
-const K_STATS = 'roguescard.stats.v1';
-const K_SAVE = 'roguescard.save.v1';
+/** Set for a test build (VITE_TEST_LABEL): names it on the menu and keeps its saves apart from the live game's. */
+export const TEST_LABEL: string = import.meta.env.VITE_TEST_LABEL ?? '';
+// Both sites share one web address, so without its own prefix a test build would overwrite the real saves.
+const ROOT = TEST_LABEL ? 'roguescard-test' : 'roguescard';
+const K_PREFS = `${ROOT}.prefs.v1`;
+const K_STATS = `${ROOT}.stats.v1`;
+const K_SAVE = `${ROOT}.save.v1`;
 
 export const DEFAULT_PREFS: Prefs = {
   theme: DEFAULT_THEME,
