@@ -29,6 +29,7 @@ npm run build      # tsc -b && vite build
 | `src/engine/*.test.ts` | Rule tests + seeded fuzz harness |
 | `src/themes/` | 20 `ThemeSpec` entries (data) + theme CSS |
 | `src/audio/` | Tone.js music presets per theme + sound effects per event |
+| `src/holo/` | 3D glass hologram battles (WebGL2): fighters, looks per theme, script → timed battle |
 | `src/ui/` | React screens, board, hologram arena, slap minigame, docs screens |
 
 ## Rules of the road
