@@ -2,6 +2,7 @@ import type { Frame, Vec } from './show.js';
 import type { Sculpture } from './types';
 /** WebGL2 renderer. Throws when the browser can't provide one. */
 export class Stage {
+  readonly gl: WebGL2RenderingContext;
   constructor(canvas: HTMLCanvasElement);
   /** Drawing resolution, 1 = full. Lowered on slow devices. */
   scale: number;

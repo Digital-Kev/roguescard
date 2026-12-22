@@ -6,7 +6,7 @@ import { CARD_INFO, cardName } from '../engine/cards';
 import { youText } from '../engine/text';
 import type { ClashResult, ClashSide, GameEvent } from '../engine/types';
 import { canPlay, compile, figuresFor, type Cue, type Duel, type ResultKind } from '../holo/compile';
-import { failed, holoAvailable, ready } from '../holo/engine';
+import { failed, holoAvailable, NotReady, ready } from '../holo/engine';
 import { LOOKS } from '../holo/looks.js';
 import { Show } from '../holo/show.js';
 import { Arena, type ArenaResume } from './Arena';
@@ -71,7 +71,7 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
     const giveUp = (why: unknown) => {
       if (stop || done.current) return;
       stop = true;
-      failed(why);
+      if (!(why instanceof NotReady)) failed(why);
       fns.current.onFail();
     };
     const lost = (e: Event) => {

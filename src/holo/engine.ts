@@ -93,10 +93,16 @@ function open(): Stage {
   return stage;
 }
 
+/** Browsers may take the graphics away between battles (switching apps on a tablet): start clean then. */
+function renew() {
+  if (stage?.gl.isContextLost()) drop();
+}
+
 /** Start sculpting ahead of the first battle. Safe to call again and again. */
 export function warmUp() {
   if (off) return;
   try {
+    renew();
     open();
     request([...PROPS, ...FIGURES], false);
   } catch (e) {
@@ -104,12 +110,16 @@ export function warmUp() {
   }
 }
 
+/** The fighters aren't sculpted yet. Nothing is broken: only this battle plays in the classic arena. */
+export class NotReady extends Error {}
+
 export const holoAvailable = () => !off;
 
 /** Resolves once these fighters can be drawn. Rejects when they can't be in time. */
 export function ready(names: string[], patience = 6000): Promise<{ stage: Stage; canvas: HTMLCanvasElement }> {
   return new Promise((resolve, reject) => {
     const need = [...PROPS, ...names];
+    renew();
     let timer = 0;
     const end = (go: () => void) => { waiting.delete(check); clearTimeout(timer); go(); };
     const check = () => {
@@ -121,9 +131,12 @@ export function ready(names: string[], patience = 6000): Promise<{ stage: Stage;
         end(() => { switchOff(e); reject(e as Error); });
       }
     };
-    timer = window.setTimeout(() => end(() => reject(new Error('not sculpted in time'))), patience);
+    timer = window.setTimeout(() => end(() => reject(new NotReady('not sculpted in time'))), patience);
     waiting.add(check);
-    if (!off) request(need, true);
+    if (!off) {
+      request(need, true);
+      request([...PROPS, ...FIGURES], false); // the rest of the cast, if a lost renderer took it along
+    }
     check();
   });
 }

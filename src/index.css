@@ -719,7 +719,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .holo3d .result-tag { top: auto; bottom: calc(110px + env(safe-area-inset-bottom)); }
 .holo3d .result-tag { color: #fff; -webkit-text-fill-color: #fff; background: rgba(8, 6, 24, .72); border: 2px solid var(--holo-a); text-shadow: 0 2px 6px #000; }
 .holo3d .result-tag.r-lose, .holo3d .result-tag.r-warLose, .holo3d .result-tag.r-fullDefense, .holo3d .result-tag.r-void { border-color: var(--holo-b); }
-.holo3d .arena-banner { top: 26%; }
+/* above the fighters' heads, not over their faces */
+.holo3d .arena-banner { top: calc(112px + env(safe-area-inset-top)); font-size: clamp(1.2rem, 3.4vw, 2rem); padding: 8px 20px; }
 .holo3d .skip-btn { min-height: 44px; }
 @media (max-width: 520px) {
   .holo3d-side .h-name { font-size: .9rem; }
