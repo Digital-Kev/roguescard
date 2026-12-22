@@ -300,6 +300,84 @@ describe('turn flow', () => {
   });
 });
 
+describe("King's second swing is its own battle", () => {
+  /** The King in hand slot 0 wins its first battle and is about to swing. */
+  function swing(over: Partial<Settings>, row: [Rank, Suit | null][], hand: [Rank, Suit | null][], slot: number, zero = false) {
+    const s = setupGame(over);
+    hand.forEach(([r, u], i) => force(s, 0, 'hand', i, r, u));
+    row.forEach(([r, u], i) => force(s, 1, 'row', i, r, u));
+    const [k, z] = s.players[0].hand;
+    const r = apply(s, { type: 'attack', playerId: 0, cardId: k.id, zeroId: zero ? z.id : undefined, targetId: 1, slot });
+    expect(r.state.phase).toBe('kingSwing');
+    return r.state;
+  }
+  const clashOf = (r: ReturnType<typeof apply>) => {
+    const e = r.events.find((x) => x.type === 'clash');
+    if (e?.type !== 'clash') throw new Error('no clash');
+    return e.result;
+  };
+
+  it('a 0 combo only wins the first battle', () => {
+    let s = swing({}, [['2', 'C'], ['Q', 'C'], ['10', 'C']], [['K', 'C'], ['0', 'C']], 1, true);
+    expect(countCards(s)).toBe(s.totalCards);
+    const r = apply(s, { type: 'kingSwing', playerId: 0, slot: 2 });
+    expect(clashOf(r)).toMatchObject({ outcome: 'lose', autoWin: 'ten-defender', zeroCard: null });
+    s = r.state;
+    expect(countCards(s)).toBe(s.totalCards);
+    expect(s.players[0].hand.length).toBe(7); // 5 + the combo's 2 extra, once
+  });
+
+  it('a defender who beats the swing scores the King', () => {
+    for (const countMode of ['opponent', 'all'] as const) {
+      const s = swing({ defenderScores: true, countMode }, [['2', 'C'], ['0', 'C'], ['A', 'C']], [['K', 'C']], 1);
+      const r = apply(s, { type: 'kingSwing', playerId: 0, slot: 2 });
+      expect(clashOf(r).outcome).toBe('lose');
+      expect(r.state.players[1].score).toBe(countMode === 'all' ? 13 + 14 : 13);
+    }
+  });
+
+  it('a war that starts on the swing pays the King too, unless it already scored', () => {
+    for (const countMode of ['opponent', 'all'] as const) {
+      const s = swing({ countMode }, [['2', 'C'], ['0', 'C'], ['K', 'C'], ['0', 'H']], [['K', 'S'], ['A', 'C']] /* ♠ vs ♣: no suit bonus */, 1);
+      const before = s.players[0].score;
+      expect(before).toBe(countMode === 'all' ? 13 : 0);
+      let r = apply(s, { type: 'kingSwing', playerId: 0, slot: 2 });
+      expect(r.state.phase).toBe('war');
+      r = apply(r.state, { type: 'warPlay', playerId: 0, cardId: s.players[0].hand[0].id, slot: 3 });
+      // over both battles every card counts exactly once: K + K + A + 0
+      expect(r.state.players[0].score).toBe(13 + 13 + 14);
+      expect(countCards(r.state)).toBe(r.state.totalCards);
+    }
+  });
+
+  it('a 6 can flip the swing even if the first attack was flipped', () => {
+    const s = setupGame({ playerCount: 3 });
+    const k = force(s, 0, 'hand', 0, 'K', 'C');
+    force(s, 1, 'row', 0, '6', 'C');
+    force(s, 2, 'row', 1, '0', 'C');
+    force(s, 2, 'row', 2, '6', 'D');
+    let r = apply(s, { type: 'attack', playerId: 0, cardId: k.id, targetId: 1, slot: 0 });
+    r = apply(r.state, { type: 'redirect', playerId: 1, targetId: 2, slot: 1 });
+    r = apply(r.state, { type: 'redirectReplace', playerId: 1, cardId: null });
+    r = apply(r.state, { type: 'kingSwing', playerId: 0, slot: 2 });
+    expect(r.state.phase).toBe('redirect');
+  });
+
+  it("a flipped swing does not carry over which of the first player's cards were seen", () => {
+    const s = setupGame({ playerCount: 3 });
+    const k = force(s, 0, 'hand', 0, 'K', 'S');
+    force(s, 1, 'row', 1, '0', 'C');
+    force(s, 1, 'row', 2, '6', 'C');
+    force(s, 2, 'row', 0, 'K', 'C');
+    let r = apply(s, { type: 'attack', playerId: 0, cardId: k.id, targetId: 1, slot: 1 });
+    r = apply(r.state, { type: 'kingSwing', playerId: 0, slot: 2 });
+    r = apply(r.state, { type: 'redirect', playerId: 1, targetId: 2, slot: 0 });
+    r = apply(r.state, { type: 'redirectReplace', playerId: 1, cardId: null });
+    expect(r.state.phase).toBe('war');
+    expect(pending(r.state)).toMatchObject({ kind: 'war', defenderId: 2, slots: [1, 2, 3, 4] });
+  });
+});
+
 import { youText } from './text';
 describe('second-person text for the solo player', () => {
   it('fixes verbs after "You" and leaves other names alone', () => {

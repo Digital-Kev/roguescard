@@ -1,0 +1,31 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Card, GameEvent, Rank } from '../engine/types';
+import { newTipRanks } from './Coach';
+import { clearSave, DEFAULT_PREFS, savePrefs, saveStats } from './prefs';
+
+const card = (rank: Rank): Card => ({ id: rank, rank, suit: 'C' });
+const side = (rank: Rank) => ({ card: card(rank), base: 0, value: 0, rolls: [], ability: false, stripped: false, suitBonus: 0 });
+
+describe('Jester tips', () => {
+  const flip: GameEvent[] = [{ type: 'redirect', fromId: 1, toId: 2, slot: 0 }];
+  it('explains the 6 when it flips an attack, to everyone in the battle', () => {
+    for (const viewer of [0, 1, 2]) expect(newTipRanks(flip, [], viewer, 0)).toEqual(['6']);
+    expect(newTipRanks(flip, [], 3, 0)).toEqual([]);
+    expect(newTipRanks(flip, ['6'], 1, 0)).toEqual([]);
+  });
+  it('does not use up the 6 tip when it fights as a plain number', () => {
+    const clash = { type: 'clash', attackerId: 0, defenderId: 1, result: { attacker: side('6'), defender: side('K'), reverse: false, outcome: 'lose', reason: '', autoWin: null, zeroCard: null } } as GameEvent;
+    expect(newTipRanks([clash], [], 0, 0)).toEqual(['K']);
+  });
+});
+
+describe('blocked browser storage', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('never throws when saving', () => {
+    const boom = () => { throw new Error('blocked'); };
+    vi.stubGlobal('localStorage', { getItem: boom, setItem: boom, removeItem: boom });
+    expect(() => savePrefs(DEFAULT_PREFS)).not.toThrow();
+    expect(() => saveStats({ played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 })).not.toThrow();
+    expect(() => clearSave()).not.toThrow();
+  });
+});

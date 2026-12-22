@@ -60,6 +60,15 @@ function read<T>(k: string, fallback: T): T {
   }
 }
 
+/** Saving is best effort: a browser with blocked or full storage must not break the game. */
+function write(k: string, v: unknown) {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* the game goes on, it just isn't remembered */
+  }
+}
+
 export function loadPrefs(): Prefs {
   // Check the stored version, not the merged one (the merge fills defaultsV from DEFAULT_PREFS).
   const stored = read<Partial<Prefs>>(K_PREFS, {});
@@ -69,9 +78,9 @@ export function loadPrefs(): Prefs {
   if (stored.theme !== undefined && (stored.defaultsV ?? 1) < 2) return { ...p, theme: p.theme === 'classic' ? DEFAULT_THEME : p.theme, defaultsV: 2 };
   return p;
 }
-export const savePrefs = (p: Prefs) => localStorage.setItem(K_PREFS, JSON.stringify(p));
+export const savePrefs = (p: Prefs) => write(K_PREFS, p);
 export const loadStats = () => read<Stats>(K_STATS, { played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 });
-export const saveStats = (s: Stats) => localStorage.setItem(K_STATS, JSON.stringify(s));
+export const saveStats = (s: Stats) => write(K_STATS, s);
 
 export function loadSave(): GameState | null {
   try {
@@ -83,8 +92,14 @@ export function loadSave(): GameState | null {
     return null;
   }
 }
-export const saveGame = (s: GameState) => localStorage.setItem(K_SAVE, JSON.stringify(s));
-export const clearSave = () => localStorage.removeItem(K_SAVE);
+export const saveGame = (s: GameState) => write(K_SAVE, s);
+export function clearSave() {
+  try {
+    localStorage.removeItem(K_SAVE);
+  } catch {
+    /* nothing was saved */
+  }
+}
 
 export function speedFactor(s: Speed): number {
   return { slow: 1.5, normal: 1, fast: 0.45, instant: 0 }[s];

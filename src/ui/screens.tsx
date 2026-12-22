@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sfx, testSound } from '../audio/audio';
+import { sfx, testSound, unmute } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
@@ -82,7 +82,7 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
           <b className="range-val">{s.humanCount}</b>
         </Field>
         {s.humanCount > 1 && (
-          <Field label="Names">
+          <Field group label="Names">
             <div className="names">
               {Array.from({ length: s.humanCount }, (_, i) => (
                 <input key={i} placeholder={`Player ${i + 1}`} value={names[i] ?? ''} onChange={(e) => setNames((n) => { const c = n.slice(); c[i] = e.target.value; return c; })} />
@@ -90,22 +90,22 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
             </div>
           </Field>
         )}
-        <Field label="Computer difficulty">
+        <Field group label="Computer difficulty">
           <Seg value={s.difficulty} options={[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]} onChange={(v) => set('difficulty', v)} />
         </Field>
-        <Field label="Win condition">
+        <Field group label="Win condition">
           <Seg value={String(s.target)} options={[['100', '100 pts'], ['200', '200 pts'], ['300', '300 pts'], ['deck', 'Until cards are gone']]} onChange={(v) => set('target', v === 'deck' ? 'deck' : (Number(v) as 100))} />
         </Field>
-        <Field label="Card values" hint={s.valueMode === 'true' ? 'Points = printed value (A 14, Jester 15)' : '0–9 score 5 · 10 and up score 10'}>
+        <Field group label="Card values" hint={s.valueMode === 'true' ? 'Points = printed value (A 14, Jester 15)' : '0–9 score 5 · 10 and up score 10'}>
           <Seg value={s.valueMode} options={[['true', 'True value'], ['fives', 'Multiples of 5']]} onChange={(v) => set('valueMode', v)} />
         </Field>
-        <Field label="Counting" hint={s.countMode === 'opponent' ? "Winner scores the loser's card" : 'Winner scores both cards (faster game)'}>
+        <Field group label="Counting" hint={s.countMode === 'opponent' ? "Winner scores the loser's card" : 'Winner scores both cards (faster game)'}>
           <Seg value={s.countMode} options={[['opponent', 'Opponent cards only'], ['all', 'All cards']]} onChange={(v) => set('countMode', v)} />
         </Field>
-        <Field label="When an attack fails" hint={s.lossRule === 'keep' ? "Defender's card flips back and their row is shuffled" : 'Both cards are discarded; defender refills'}>
+        <Field group label="When an attack fails" hint={s.lossRule === 'keep' ? "Defender's card flips back and their row is shuffled" : 'Both cards are discarded; defender refills'}>
           <Seg value={s.lossRule} options={[['keep', 'Defender keeps card'], ['discard', 'Both discard']]} onChange={(v) => set('lossRule', v)} />
         </Field>
-        <Field label="Defender scores on a win" hint={s.defenderScores ? "Defender scores the attacker's card" : 'Traditional: only attackers score'}>
+        <Field group label="Defender scores on a win" hint={s.defenderScores ? "Defender scores the attacker's card" : 'Traditional: only attackers score'}>
           <Seg value={s.defenderScores ? 'on' : 'off'} options={[['off', 'Off (traditional)'], ['on', 'On']]} onChange={(v) => set('defenderScores', v === 'on')} />
         </Field>
       </div>
@@ -117,13 +117,15 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** `group`: several buttons or inputs. A <label> there would pass a tap on the text to the first one. */
+function Field({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: React.ReactNode }) {
+  const Tag = group ? 'div' : 'label';
   return (
-    <label className="field">
+    <Tag className="field" {...(group ? { role: 'group', 'aria-label': label } : {})}>
       <span className="field-label">{label}</span>
       <div className="field-ctl">{children}</div>
       {hint && <span className="field-hint">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 
@@ -150,19 +152,19 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
         <Field label={`Effects volume ${Math.round(prefs.sfx * 100)}`}>
           <input type="range" min={0} max={1} step={0.05} value={prefs.sfx} onChange={(e) => set('sfx', Number(e.target.value))} />
         </Field>
-        <Field label="Sound">
-          <Seg value={prefs.muted ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Muted']]} onChange={(v) => set('muted', v === 'off')} />
+        <Field group label="Sound">
+          <Seg value={prefs.muted ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Muted']]} onChange={(v) => { if (v === 'on') unmute(); set('muted', v === 'off'); }} />
         </Field>
-        <Field label="Check sound" hint="On iPhone/iPad, sound plays even with the silent switch on. Turn up the media volume if you hear nothing.">
+        <Field group label="Check sound" hint="On iPhone/iPad, sound plays even with the silent switch on. Turn up the media volume if you hear nothing.">
           <button className="btn" onClick={() => testSound()}>🔊 Play test sound</button>
         </Field>
-        <Field label="Jester tips" hint="A one-time tip the first time each special card battles in a real game">
+        <Field group label="Jester tips" hint="A one-time tip the first time each special card battles in a real game">
           <Seg value={prefs.jesterTips ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => set('jesterTips', v === 'on')} />
         </Field>
-        <Field label="Tutorial voice" hint="The Jester reads tutorial tips aloud">
+        <Field group label="Tutorial voice" hint="The Jester reads tutorial tips aloud">
           <Seg value={prefs.coachVoice ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => set('coachVoice', v === 'on')} />
         </Field>
-        <Field label="Animation speed" hint="Instant skips battle animations and shows a one-line result instead">
+        <Field group label="Animation speed" hint="Instant skips battle animations and shows a one-line result instead">
           <Seg<Speed> value={prefs.speed} options={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]} onChange={(v) => set('speed', v)} />
         </Field>
         <Field label="Theme">

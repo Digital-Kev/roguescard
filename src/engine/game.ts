@@ -368,6 +368,7 @@ function doRedirect(s: GameState, ev: Ev, playerId: number, targetId: number, sl
   log(s, ev, `${s.players[playerId].name} flips the attack to ${s.players[targetId].name}.`);
   const orig = s.players[playerId];
   drawCards(s, ev, orig, 1);
+  if (targetId !== playerId) b.revealed = []; // slot numbers from the first defender's row
   b.defenderId = targetId;
   b.slot = slot;
   b.kingOrigin = slot;
@@ -485,11 +486,14 @@ function finishClash(s: GameState, ev: Ev, res: ClashResult) {
     addScore(s, ev, atk.id, points, why);
     // King swing?
     if (b.king === 'available' && !b.isWar) {
-      // discard the defender card now; keep the King in flight
+      // The swing is its own battle: only the King stays in flight. The beaten card and a 0 combo are spent.
       def.row[b.slot] = null;
-      discardCards(s, ev, [d]);
-      for (const e of b.pot) e.scored = true;
-      b.pot = b.pot.filter((e) => e.from === 'hand');
+      discardCards(s, ev, b.zeroCard ? [d, b.zeroCard] : [d]);
+      b.pot = b.pot.filter((e) => e.card.id === b.attackCard.id);
+      b.zeroCard = null;
+      b.redirectUsed = false;
+      // "All cards" already paid the attacker for the King
+      if (s.settings.countMode === 'all') for (const e of b.pot) e.scored = true;
       if (kingSlots(s).length > 0 && !reachedTarget(s)) {
         s.phase = 'kingSwing';
         return;
@@ -513,10 +517,10 @@ function finishClash(s: GameState, ev: Ev, res: ClashResult) {
   ev.push({ type: 'outcome', outcome: 'lose', attackerId: atk.id, defenderId: def.id, war: b.isWar });
   if (s.settings.defenderScores) {
     let points: number;
-    if (b.isWar) points = b.pot.filter((e) => !e.scored).reduce((t, e) => t + pointValue(e.card, vm), 0);
+    if (b.isWar) points = b.pot.reduce((t, e) => t + pointValue(e.card, vm), 0);
     else if (res.autoWin === 'ten-defender') points = Math.abs(10 - printedValue(b.attackCard.rank));
     else {
-      points = b.pot.filter((e) => e.from === 'hand' && !e.scored).reduce((t, e) => t + pointValue(e.card, vm), 0);
+      points = b.pot.filter((e) => e.from === 'hand').reduce((t, e) => t + pointValue(e.card, vm), 0);
       if (s.settings.countMode === 'all') points += pointValue(d, vm);
     }
     addScore(s, ev, def.id, points, 'defended');

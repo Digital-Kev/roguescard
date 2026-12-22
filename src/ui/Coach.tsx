@@ -174,7 +174,8 @@ export function useTutorial(enabled: boolean, s: GameState, p: Pending, busy: bo
 
   const text = shown && step?.say ? step.say(ctx) : null;
   useEffect(() => {
-    if (text && voice) speak(text);
+    if (!voice) stopSpeaking();
+    else if (text) speak(text);
   }, [text, voice]);
   useEffect(() => () => stopSpeaking(), []);
 
@@ -268,13 +269,15 @@ export function TutorialFinish({ onChoose }: { onChoose: (c: FinishChoice) => vo
 /** The tutorial already showed these; every other special gets one Jester tip the first time it battles. */
 const TAUGHT: Rank[] = ['JESTER', '10', 'J'];
 
-/** Ranks in these events that the player has not had a tip for yet. */
-export function newTipRanks(events: GameEvent[], seen: string[], viewer: number): Rank[] {
+/** Ranks in these events that the player has not had a tip for yet. A flip has no clash: its attacker is passed in. */
+export function newTipRanks(events: GameEvent[], seen: string[], viewer: number, attackerId?: number): Rank[] {
   const out: Rank[] = [];
   for (const e of events) {
+    if (e.type === 'redirect' && [e.fromId, e.toId, attackerId].includes(viewer) && !seen.includes('6') && !out.includes('6')) out.push('6');
     if (e.type !== 'clash' || (e.attackerId !== viewer && e.defenderId !== viewer)) continue;
     for (const c of [e.result.attacker.card, e.result.defender.card, e.result.zeroCard]) {
-      if (c && !TAUGHT.includes(c.rank) && !seen.includes(c.rank) && !out.includes(c.rank)) out.push(c.rank);
+      // a 6 in a clash is a plain number; its tip waits until one flips
+      if (c && c.rank !== '6' && !TAUGHT.includes(c.rank) && !seen.includes(c.rank) && !out.includes(c.rank)) out.push(c.rank);
     }
   }
   return out;

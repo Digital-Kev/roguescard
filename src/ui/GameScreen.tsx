@@ -26,12 +26,14 @@ interface Props {
   onPrefs: (fn: (p: Prefs) => Prefs) => void;
   /** Run the Jester's guided tutorial on this (set-up) game. */
   tutorial?: boolean;
+  /** Settings or the rules are open over the game: hold everything. */
+  paused?: boolean;
   onTutorialChoice?: (c: Exclude<FinishChoice, 'keep'>) => void;
 }
 
 type Target = { playerId: number; slot: number };
 
-export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, onTutorialChoice }: Props) {
+export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, paused = false, onTutorialChoice }: Props) {
   const [state, setState] = useState(initial);
   const [arena, setArena] = useState<{ script: GameEvent[]; resume: ArenaResume | null } | null>(null);
   const [arenaDocked, setArenaDocked] = useState(false);
@@ -45,14 +47,19 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const [riffle, setRiffle] = useState(false);
   const humans = state.players.filter((p) => p.isHuman);
   const [viewer, setViewer] = useState<number>(humans[0]?.id ?? 0);
-  const [handoff, setHandoff] = useState<number | null>(null);
+  // pass-and-play opens (and resumes) on the hand-over screen, so nobody sees the first hand by accident
+  const [handoff, setHandoff] = useState<number | null>(() => {
+    if (humans.length < 2) return null;
+    const p = pending(initial);
+    return 'playerId' in p && initial.players[p.playerId].isHuman ? p.playerId : humans[0].id;
+  });
   const nextState = useRef<GameState | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const speed = speedFactor(prefs.speed);
   const pend = useMemo(() => pending(state), [state]);
   const hotSeat = humans.length > 1;
-  const statsDone = useRef(false);
-  const tut = useTutorial(tutorial, state, pend, !!arena || dealing || pend.kind === 'slap', selected, prefs.coachVoice);
+  const overDone = useRef(false);
+  const tut = useTutorial(tutorial, state, pend, !!arena || dealing || pend.kind === 'slap', selected, prefs.coachVoice && !prefs.muted);
   const tutRef = useRef(tut);
   tutRef.current = tut;
   const [tips, setTips] = useState<Rank[]>([]);
@@ -86,11 +93,8 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       setVersion((v) => v + 1);
       setSelected([]);
       setZeroOn(false);
-      if (tutorial) return;
-      if (s.phase === 'over') clearSave();
-      else saveGame(s);
     },
-    [tutorial],
+    [],
   );
 
   const dispatch = useCallback(
@@ -114,11 +118,20 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       }
       tutRef.current.onEvents(r.events);
       if (!tutorial && prefs.jesterTips) {
-        const fresh = newTipRanks(r.events, prefs.seenTips, viewer);
+        const fresh = newTipRanks(r.events, prefs.seenTips, viewer, state.battle?.attackerId);
         if (fresh.length) {
           setTips((q) => [...q, ...fresh.filter((k) => !q.includes(k))]);
           onPrefs((p) => ({ ...p, seenTips: [...p.seenTips, ...fresh.filter((k) => !p.seenTips.includes(k))] }));
         }
+      }
+      // Save before the battle plays out, so reloading mid-animation can't take the move back.
+      if (!tutorial) {
+        if (r.state.phase === 'over') {
+          clearSave();
+          const won = r.state.winners.some((w) => r.state.players[w].isHuman);
+          const best = Math.max(...r.state.players.filter((p) => p.isHuman).map((p) => p.score), 0);
+          onStats((st) => ({ ...st, played: st.played + 1, won: st.won + (won ? 1 : 0), bestScore: Math.max(st.bestScore, best) }));
+        } else saveGame(r.state);
       }
       // table sounds
       for (const e of r.events) {
@@ -168,7 +181,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   // AI driver + hot-seat handoff
   useEffect(() => {
-    if (arena || dealing || menuOpen || handoff !== null || tips.length > 0) return; // a Jester tip waits for "Got it"
+    if (arena || dealing || menuOpen || paused || handoff !== null || tips.length > 0) return; // a Jester tip waits for "Got it"
     if (pend.kind === 'over' || pend.kind === 'slap') return;
     const p = state.players[pend.playerId];
     if (p.isHuman) {
@@ -184,26 +197,24 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       if (a) dispatch(a);
     }, delay);
     return () => clearTimeout(t);
-  }, [state, pend, arena, dealing, menuOpen, handoff, hotSeat, viewer, speed, dispatch, tut.stepKey, tips.length]);
+  }, [state, pend, arena, dealing, menuOpen, paused, handoff, hotSeat, viewer, speed, dispatch, tut.stepKey, tips.length]);
 
-  // game over effects + stats
+  // game over effects (stats are recorded when the last move is made)
   useEffect(() => {
-    if (state.phase !== 'over' || statsDone.current) return;
-    statsDone.current = true;
+    if (state.phase !== 'over' || overDone.current) return;
+    overDone.current = true;
     if (tutorial) return;
     const humanWon = state.winners.some((w) => state.players[w].isHuman);
-    const best = Math.max(...state.players.filter((p) => p.isHuman).map((p) => p.score), 0);
-    onStats((s) => ({ ...s, played: s.played + 1, won: s.won + (humanWon ? 1 : 0), bestScore: Math.max(s.bestScore, best) }));
     if (humanWon) {
       sfx('gameWin');
       if (speed > 0) confetti([theme.holo.a, theme.holo.b, theme.vars['--accent'], '#ffffff']);
     } else sfx('gameLose');
-  }, [state, onStats, speed, theme, tutorial]);
+  }, [state, speed, theme, tutorial]);
 
   // keyboard shortcuts: 1–7 select hand card
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (arena || handoff !== null) return;
+      if (arena || paused || handoff !== null) return;
       const n = Number(e.key);
       const me = state.players[viewer];
       if (n >= 1 && n <= me.hand.length) toggleCard(me.hand[n - 1]);
@@ -453,10 +464,10 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       {arena && <Arena script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
 
       {!arena && pend.kind === 'slap' && (
-        <SlapGame setup={pend.setup} players={state.players} speed={speed} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
+        <SlapGame setup={pend.setup} players={state.players} speed={speed} paused={paused || menuOpen || handoff !== null} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
       )}
 
-      {handoff !== null && (
+      {handoff !== null && !dealing && (
         <div className="overlay handoff">
           <div className="panel">
             <h2>Pass the device to {state.players[handoff].name}</h2>
@@ -483,8 +494,8 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       )}
 
       {tut.bubble && !menuOpen && (
-        <CoachBubble text={tut.bubble.text} onNext={tut.bubble.next ? tut.next : undefined} voice={prefs.coachVoice}
-          onVoice={() => { if (prefs.coachVoice) stopSpeaking(); onPrefs((p) => ({ ...p, coachVoice: !p.coachVoice })); }}
+        <CoachBubble text={tut.bubble.text} onNext={tut.bubble.next ? tut.next : undefined} voice={prefs.coachVoice && !prefs.muted}
+          onVoice={() => { if (prefs.muted) return showToast('Sound is off. Turn it on in Settings.'); onPrefs((p) => ({ ...p, coachVoice: !p.coachVoice })); }}
           onSkip={() => { stopSpeaking(); onTutorialChoice?.('menu'); }} />
       )}
       {tut.finished && (

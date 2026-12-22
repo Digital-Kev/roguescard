@@ -98,6 +98,7 @@ function notify() {
 
 /** Call inside a user gesture handler (synchronously). */
 export function resumeAudio() {
+  if (muted) return; // leave the device's audio to whatever else is playing
   try {
     // iOS: play through the ringer/silent switch like a media app
     const nav = navigator as Navigator & { audioSession?: { type: string } };
@@ -146,8 +147,29 @@ export function testSound() {
 export function setVolumes(music: number, sfx: number, isMuted: boolean) {
   musicLevel = music;
   sfxLevel = sfx;
+  const silenced = isMuted && !muted;
   muted = isMuted;
   applyVolumes();
+  if (silenced) releaseAudio();
+}
+
+/** Turn sound back on. Call inside the tap that chose it, so the browser lets audio start. */
+export function unmute() {
+  muted = false;
+  applyVolumes();
+  resumeAudio();
+}
+
+/** Muted: stop the audio engine and give the device's audio back to other apps. */
+function releaseAudio() {
+  const raw = Tone.getContext().rawContext as AudioContext;
+  if (raw.state === 'running') raw.suspend().catch(() => {});
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = 'auto';
+  } catch {
+    /* not supported */
+  }
 }
 
 export function duckMusic(on: boolean) {

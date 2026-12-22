@@ -9,6 +9,8 @@ interface Props {
   setup: SlapSetup;
   players: Player[];
   speed: number;
+  /** A menu is open: cards, reactions and slaps all wait. */
+  paused?: boolean;
   onResult: (winnerId: number, falseSlap: boolean) => void;
 }
 
@@ -17,7 +19,7 @@ const REACT = { easy: 1500, normal: 1100, hard: 800 };
 /** Time before the first pair flips, so everyone is ready. */
 const READY_MS = 1800;
 
-export function SlapGame({ setup, players, speed, onResult }: Props) {
+export function SlapGame({ setup, players, speed, paused = false, onResult }: Props) {
   const a = players[setup.attackerId];
   const d = players[setup.defenderId];
   const [idx, setIdx] = useState(-1);
@@ -37,11 +39,18 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
     setWinner({ id, falseSlap });
     setHand(id === a.id ? 'a' : 'd');
     sfx('slap');
-    setTimeout(() => onResult(id, falseSlap), Math.max(900, 1400 * speed));
   };
 
+  // show who won for a moment, then report it
+  useEffect(() => {
+    if (!winner || paused) return;
+    const t = setTimeout(() => onResult(winner.id, winner.falseSlap), Math.max(900, 1400 * speed));
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winner, paused]);
+
   const slapBy = (pid: number) => {
-    if (done.current || idx < 0) return;
+    if (done.current || paused || idx < 0) return;
     const other = pid === a.id ? d.id : a.id;
     if (!triggerShown) decide(other, true);
     else decide(pid, false);
@@ -49,18 +58,18 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
 
   // flip pairs
   useEffect(() => {
-    if (winner) return;
+    if (winner || paused) return;
     if (idx >= setup.triggerIndex) return;
     const t = setTimeout(() => {
       setIdx((i) => i + 1);
       sfx('flip');
     }, idx < 0 ? (anyHuman ? READY_MS : 600) : flipMs);
     return () => clearTimeout(t);
-  }, [idx, winner, setup.triggerIndex, flipMs, anyHuman]);
+  }, [idx, winner, paused, setup.triggerIndex, flipMs, anyHuman]);
 
   // AI reactions once trigger shows
   useEffect(() => {
-    if (!triggerShown || winner) return;
+    if (!triggerShown || winner || paused) return;
     startedAt.current = performance.now();
     const timers: number[] = [];
     for (const p of [a, d]) {
@@ -70,12 +79,12 @@ export function SlapGame({ setup, players, speed, onResult }: Props) {
     }
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [triggerShown, winner]);
+  }, [triggerShown, winner, paused]);
 
   // keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || paused || !anyHuman) return;
       const k = e.key.toLowerCase();
       if (twoHumans) {
         if (k === 'a') slapBy(a.id);

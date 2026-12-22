@@ -138,7 +138,8 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .range-val { font-size: 1.3rem; min-width: 2ch; }
 .names { display: flex; flex-wrap: wrap; gap: 6px; }
 .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
-.settings-panel { width: min(560px, 94vw); align-items: stretch !important; text-align: left !important; }
+.settings-panel { width: min(560px, 94vw); align-items: stretch !important; text-align: left !important; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
+.settings-panel > * { flex-shrink: 0; }
 .settings-panel .field { grid-template-columns: 1fr; }
 .settings-panel .field-hint { grid-column: 1; }
 .screen-head { display: flex; align-items: center; gap: 16px; }

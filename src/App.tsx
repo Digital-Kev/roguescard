@@ -5,7 +5,7 @@ import type { GameEvent, GameState, Settings } from './engine/types';
 import { THEME_BY_ID, THEMES, themeStyle } from './themes/themes';
 import { ThemeCtx } from './ui/themeCtx';
 import { GameScreen } from './ui/GameScreen';
-import { loadPrefs, loadSave, loadStats, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
+import { loadPrefs, loadSave, loadStats, saveGame, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
 import { CardHoldInfo } from './ui/cardHold';
 import { primeSpeech } from './ui/Coach';
 import { tutorialSettings } from './tutorial/script';
@@ -66,6 +66,7 @@ export default function App() {
   const start = (s: Settings) => {
     setPrefs((p) => ({ ...p, lastSettings: s }));
     const g = createGame(s);
+    saveGame(g.state);
     setGame({ state: g.state, events: g.events, key: Date.now() });
     setScreen('game');
   };
@@ -97,6 +98,7 @@ export default function App() {
             onStats={onStats}
             onPrefs={setPrefs}
             tutorial={game.tutorial}
+            paused={settingsOpen || learnOverlay}
             onTutorialChoice={(c) => {
               if (c === 'replay') startTutorial();
               else {

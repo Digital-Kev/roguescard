@@ -87,7 +87,7 @@ export interface PotEntry {
   /** 'hand' cards are physically removed (in flight); 'row' cards still sit in the defender's slot. */
   from: 'hand' | 'row';
   slot?: number;
-  /** Already scored (King's first win) — excluded from later war sums. */
+  /** The attacker already scored this card (a King's first win in "all cards" mode), so it doesn't pay them again. */
   scored?: boolean;
 }
 

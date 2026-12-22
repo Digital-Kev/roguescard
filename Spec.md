@@ -82,7 +82,7 @@ Higher battle value wins (lower under Reverse). Equal values are a tie.
 |---|---|---|---|---|
 | Jester | 15 | Jester | both | Roll 5 normal dice; the sum is the battle value. |
 | A | 14 | Ace | both | 14, or automatically 1 when Reverse is active. Always scores 14 points. |
-| K | 13 | Big Swing | attack | If the first battle is **won**, swing again at the slot to the left or right of the first target (attacker's choice; forced at the end of a row). It's a separate battle with all rules. If the first battle ties, a normal war starts and the swing is lost. |
+| K | 13 | Big Swing | attack | If the first battle is **won**, swing again at the slot to the left or right of the first target (attacker's choice; forced at the end of a row). It's a separate battle with all rules. A 0 combo only covers the first battle, and a 6 can redirect the swing even if the first attack was redirected. If the first battle ties, a normal war starts and the swing is lost. |
 | Q | 12 | Switch | attack | Battles at 12. Afterwards (win or lose, but not in a war), the defender swaps their whole hand with their face‑down row and the row is shuffled. |
 | J | 11 | Slap | both | Slap minigame (§6.1), whether the Jack attacks or defends. The winner of the slap wins the battle. If the draw pile has fewer than 2 cards, it's a plain 11. |
 | 10 | 10 | Ten Wins | both | Wins automatically. Scores the difference: \|10 − opponent's printed value\|. A 10 vs 10 is a tie. |
@@ -123,6 +123,7 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 - Exceptions: **10** scores the difference (always using true values), and **00** scores double the defender's card points.
 - The suit bonus affects battle value only, never points.
 - A war win scores every card in the pot in both count modes.
+- The King's second swing scores like any other battle. A card never pays the attacker twice: in *All cards* mode, a King that scored in its first battle isn't counted again on the swing.
 
 ## 8. Options (start menu)
 
