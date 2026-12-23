@@ -71,6 +71,10 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☐ Check smoothness on a real iPad
 - ☑ Theme Gallery and Card guide samples show the glass holograms
 
+## Phase 10 — The Jester's voice
+- ☑ All 29 tutorial lines recorded in one voice; `ui.test.ts` fails if a line changes without a new recording
+- ☐ Listen on a real iPad
+
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
 - Online multiplayer (see Later).

@@ -1,4 +1,4 @@
-// Generated music + sound effects with Tone.js. No audio files.
+// Generated music + sound effects with Tone.js. The only audio files are the Jester's recorded tutorial lines.
 import * as Tone from 'tone';
 import type { MusicPreset } from '../themes/themes';
 
@@ -19,7 +19,9 @@ let reverb: Tone.Reverb | null = null;
 let musicLevel = 0.6;
 let sfxLevel = 0.8;
 let muted = false;
-let duck = 0;
+let duck = 0; // a battle is on
+let voiceDuck = 0; // the Jester is talking
+let voiceVol: Tone.Volume | null = null;
 
 // SFX instruments
 let noise: Tone.NoiseSynth;
@@ -43,8 +45,9 @@ function db(v: number): number {
 
 function applyVolumes() {
   if (!musicVol || !sfxVol) return;
-  musicVol.volume.rampTo(muted ? -Infinity : db(musicLevel) - 2 - duck, 0.3);
+  musicVol.volume.rampTo(muted ? -Infinity : db(musicLevel) - 2 - Math.max(duck, voiceDuck), 0.3);
   sfxVol.volume.value = muted ? -Infinity : db(sfxLevel) + 2;
+  if (voiceVol) voiceVol.volume.value = muted ? -Infinity : 3;
 }
 
 /** Build the whole audio graph. Safe before the context is running; it just stays silent. */
@@ -54,6 +57,7 @@ function build() {
   // master: gentle compression + limiter so everything is loud enough on phone speakers
   const limiter = new Tone.Limiter(-1).toDestination();
   const master = new Tone.Compressor({ threshold: -22, ratio: 3, attack: 0.01, release: 0.2 }).connect(limiter);
+  voiceVol = new Tone.Volume(0).connect(limiter); // recorded and levelled already
   const makeup = new Tone.Gain(2.2).connect(master);
   reverb = new Tone.Reverb({ decay: 3, wet: 0.3 }).connect(makeup);
   musicVol = new Tone.Volume(-12).connect(reverb);
@@ -175,6 +179,72 @@ function releaseAudio() {
 export function duckMusic(on: boolean) {
   duck = on ? 9 : 0;
   applyVolumes();
+}
+
+// ------------------------------------------------------------ recorded voice
+
+const voiceFiles = new Map<string, Promise<ArrayBuffer>>();
+let voicePlayer: Tone.Player | null = null;
+let voiceTurn = 0; // only the newest line may start
+
+function voiceFile(url: string): Promise<ArrayBuffer> {
+  let f = voiceFiles.get(url);
+  if (!f) {
+    f = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`voice ${r.status}`);
+      return r.arrayBuffer();
+    });
+    f.catch(() => voiceFiles.delete(url)); // try again next time
+    voiceFiles.set(url, f);
+  }
+  return f;
+}
+
+/** Fetch recordings ahead of time, one after another, so each line starts at once. */
+export async function preloadVoice(urls: string[]) {
+  for (const u of urls) {
+    try {
+      await voiceFile(u);
+    } catch {
+      return; // offline: lines are fetched, or read by the device, when needed
+    }
+  }
+}
+
+/** Play a recording in place of the one before. False if it could not be played. */
+export async function playVoice(url: string): Promise<boolean> {
+  stopVoice();
+  const turn = voiceTurn;
+  try {
+    const data = await voiceFile(url);
+    if (turn !== voiceTurn) return true;
+    const buffer = await Tone.getContext().decodeAudioData(data.slice(0));
+    if (turn !== voiceTurn) return true;
+    build();
+    const player = new Tone.Player(buffer).connect(voiceVol!);
+    player.onstop = () => {
+      if (voicePlayer === player) stopVoice();
+    };
+    voicePlayer = player;
+    voiceDuck = 16;
+    applyVolumes();
+    player.start();
+    return true;
+  } catch {
+    if (turn === voiceTurn) stopVoice();
+    return false;
+  }
+}
+
+export function stopVoice() {
+  voiceTurn++;
+  const p = voicePlayer;
+  voicePlayer = null;
+  p?.dispose();
+  if (voiceDuck) {
+    voiceDuck = 0;
+    applyVolumes();
+  }
 }
 
 // ------------------------------------------------------------ music

@@ -5,7 +5,7 @@ A browser card game ("War" with special cards, dice and holograms) for 2–12 pl
 
 ## Stack
 - Vite + React 19 + TypeScript (strict; `verbatimModuleSyntax`, `erasableSyntaxOnly`: use `import type`, no `enum`)
-- Tone.js for music and sound effects, all generated in code (no audio files)
+- Tone.js for music and sound effects, all generated in code (the only audio files are the Jester's tutorial lines)
 - Vitest for engine tests
 - No backend. Settings, stats and saved games live in `localStorage`.
 
@@ -28,7 +28,7 @@ npm run build      # tsc -b && vite build
 | `src/engine/ai.ts` | Computer players: answer any pending decision |
 | `src/engine/*.test.ts` | Rule tests + seeded fuzz harness |
 | `src/themes/` | 20 `ThemeSpec` entries (data) + theme CSS |
-| `src/audio/` | Tone.js music presets per theme + sound effects per event |
+| `src/audio/` | Tone.js music presets per theme + sound effects per event; `jester/` holds the recorded tutorial voice |
 | `src/holo/` | 3D glass hologram battles (WebGL2): fighters, looks per theme, script → timed battle |
 | `src/ui/` | React screens, board, hologram arena, slap minigame, docs screens |
 

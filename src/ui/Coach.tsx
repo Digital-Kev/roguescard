@@ -2,9 +2,11 @@
 // The engine plays every battle; the coach only says what to do, lights up the right card
 // and lets through the one move the lesson expects (see src/tutorial/script.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { playVoice, preloadVoice, stopVoice } from '../audio/audio';
 import { CARD_INFO, cardName } from '../engine/cards';
 import type { Action, GameEvent, GameState, Pending, Rank } from '../engine/types';
 import { ROOK, tutorialMove, YOU } from '../tutorial/script';
+import { recordingOf, VOICE_URLS } from '../tutorial/voice';
 import { JesterHolo } from './JesterHolo';
 
 // ------------------------------------------------------------------ read aloud
@@ -30,7 +32,20 @@ export function primeSpeech() {
   s.speak(u);
 }
 
+let line = 0; // counts lines, so a late failure never talks over a newer one
+
+/** Say a line in the Jester's recorded voice; the device's own voice steps in if there is no recording. */
 export function speak(text: string) {
+  stopSpeaking();
+  const url = recordingOf(text);
+  if (!url) return deviceSpeak(text);
+  const mine = line;
+  void playVoice(url).then((ok) => {
+    if (!ok && mine === line) deviceSpeak(text);
+  });
+}
+
+function deviceSpeak(text: string) {
   const s = synth();
   if (!s) return;
   s.cancel();
@@ -40,7 +55,11 @@ export function speak(text: string) {
   s.speak(u);
 }
 
-export const stopSpeaking = () => synth()?.cancel();
+export function stopSpeaking() {
+  line++;
+  stopVoice();
+  synth()?.cancel();
+}
 
 // ------------------------------------------------------------------ lesson steps
 
@@ -106,18 +125,24 @@ const STEPS: Step[] = [
   { kind: 'act', say: ({ picked }) => (picked ? 'Tap the glowing card. Good luck with the dice!' : 'Your turn! Try the Jester ★. The Jester rolls 5 dice and adds them up. Tap the Jester.'),
     done: rookAttackTurn },
   { kind: 'next', say: ({ info }) => (info.jesterSum > 13 ? `The dice added up to ${info.jesterSum}! That beat Rook's King, which is 13, so you scored ${info.points || 13} points.` : 'The Jester rolled the dice! Big rolls beat almost anything.') },
-  { kind: 'next', say: () => "Rook's turn." },
+  { kind: 'next', say: () => "Now it's Rook's turn." },
   { kind: 'watch', done: myAttackTurn },
   { kind: 'act', say: ({ picked }) => (picked ? 'Tap the glowing card.' : 'This is a 10, the Crown Beam! A 10 always wins, but it only scores the difference between 10 and the other card. Tap your 10.'),
     done: rookAttackTurn },
   { kind: 'next', say: () => '10 beats 0, and 10 − 0 = 10 points. Against a King it would only score 3, because 13 − 10 = 3. Use your 10s on very high or very low cards!' },
-  { kind: 'next', say: () => "Rook's turn." },
+  { kind: 'next', say: () => "Now it's Rook's turn." },
   { kind: 'watch', done: myAttackTurn },
   { kind: 'act', gate: ({ s }) => hasCard(s, 'J'),
     say: ({ picked }) => (picked ? 'Tap the glowing card, then get ready to SLAP!' : 'Last one: the Jack starts the SLAP game! Cards flip over two at a time. When a J, a Jester ★ or an 8 shows up, tap SLAP as fast as you can, but not too early! Tap your Jack.'),
     done: rookAttackTurn },
   { kind: 'next', say: ({ info }) => (info.slapWinner === YOU ? 'You were the fastest! You won the slap, so you won the battle.' : 'Rook slapped first this time. Keep practising and you will be faster!') },
 ];
+
+/** Every line the coach can say, given what happened in the battles (the test checks each has a recording). */
+export function coachLines(info: Info): string[] {
+  const at = { info } as Ctx;
+  return [...new Set(STEPS.flatMap(({ say }) => (say ? [say({ ...at, picked: false }), say({ ...at, picked: true })] : [])))];
+}
 
 // ------------------------------------------------------------------ hook
 
@@ -169,6 +194,10 @@ export function useTutorial(enabled: boolean, s: GameState, p: Pending, busy: bo
   const step = STEPS[cur] as Step | undefined;
   // an instruction only shows while it is your move (not while Rook refills, for example)
   const shown = active && !busy && !!step && (!step.gate || step.gate(ctx)) && (step.kind !== 'act' || !!expected);
+
+  useEffect(() => {
+    if (active && voice) void preloadVoice(VOICE_URLS);
+  }, [active, voice]);
 
   const text = shown && step?.say ? step.say(ctx) : null;
   useEffect(() => {

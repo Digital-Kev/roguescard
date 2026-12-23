@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Card, GameEvent, Rank } from '../engine/types';
-import { newTipRanks } from './Coach';
+import { VOICE_LINES, recordingOf } from '../tutorial/voice';
+import { playTutorial } from '../tutorial/tutorial.test';
+import { coachLines, newTipRanks } from './Coach';
 import { clearSave, DEFAULT_PREFS, savePrefs, saveStats } from './prefs';
 
 const card = (rank: Rank): Card => ({ id: rank, rank, suit: 'C' });
@@ -16,6 +18,20 @@ describe('Jester tips', () => {
   it('does not use up the 6 tip when it fights as a plain number', () => {
     const clash = { type: 'clash', attackerId: 0, defenderId: 1, result: { attacker: side('6'), defender: side('K'), reverse: false, outcome: 'lose', reason: '', autoWin: null, zeroCard: null } } as GameEvent;
     expect(newTipRanks([clash], [], 0, 0)).toEqual(['K']);
+  });
+});
+
+describe("the Jester's voice", () => {
+  // the numbers the lines contain, from the battles the tutorial really plays
+  const events = playTutorial().log.flatMap((l) => l.events);
+  const scores = events.flatMap((e) => (e.type === 'score' && e.playerId === 0 ? [e.points] : []));
+  const dice = events.flatMap((e) => (e.type === 'clash' && e.result.attacker.card.rank === 'JESTER' ? [e.result.attacker.value] : []));
+
+  it('has a recording for every tutorial line', () => {
+    expect(scores.slice(0, 3)).toEqual([12, 40, 13]);
+    const said = new Set([0, 1].flatMap((slapWinner) => coachLines({ points: 0, jesterSum: dice[0], slapWinner })));
+    expect([...said].filter((t) => !recordingOf(t))).toEqual([]);
+    expect(Object.values(VOICE_LINES).filter((t) => !said.has(t))).toEqual([]);
   });
 });
 
