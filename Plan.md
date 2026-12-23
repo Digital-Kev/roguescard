@@ -63,11 +63,12 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - Online multiplayer (engine is already serializable and deterministic)
 - Hand‑drawn/generated art assets to replace the code‑made faces
 
-## Testing on branch `hologram-battles`: Glass battles
+## Phase 9 — Glass hologram battles (merged into `main` Dec 2026)
 - ☑ 17 sculpted 3D glass fighters fight every battle in the game (`src/holo/`, WebGL2, code only), coloured per theme
 - ☑ Falls back to the classic SVG arena when WebGL2 is missing, too slow, or fails mid‑battle
 - ☑ Test build: `VITE_TEST_LABEL="…"` names it on the menu and keeps its saves apart from the live game's
-- ☐ Try it on a real iPad; decide whether to merge into `main`
+- ☑ Backup: branch `backup/classic-holograms` and tag `classic-holograms` hold the game as it was with the old SVG holograms
+- ☐ Check smoothness on a real iPad
 - ☑ Theme Gallery and Card guide samples show the glass holograms
 
 ## Known follow-ups

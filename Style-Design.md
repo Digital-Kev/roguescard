@@ -101,7 +101,7 @@ Each card is an original line-art character drawn in SVG (`HoloFigure.tsx`), col
 
 Sequence: rise from the card → travel to the target → tap → flip → defender rises → both glide to the middle (the table dims only now) → step in, attack vs block, sparks → dice are thrown in from each fighter's side as 3D cubes, bounce off the screen edges like the walls of a box on a new random path each time, tumble to a stop showing the rolled face, then glide under their owner → values → the decisive exchange → the loser dissolves into particles, the winner raises its arm, points stream to the score chip. A Jack on either side swings its glove, the other blocks, "SLAP JACK!", and the slap minigame opens; afterwards the duel resumes on the stage. The King's second swing, a 6 redirect and a war each send the hologram back across the table to its next target. On phones the opponents row scrolls the target into view first; when a target can't be shown (gallery previews) the same steps play on the stage. Durations follow the Speed setting; Instant skips the arena; reduced motion stops the idle loops.
 
-### 4.1c Glass battles (branch `hologram-battles`)
+### 4.1c Glass battles
 In a game, `HoloArena.tsx` plays the battle script with 3D glass fighters instead of the SVG duel: the two table cards light up, the stage fades in, each fighter rises from its card, dice are thrown on the table, they fight with a move per card, and the loser breaks into dust. Then the table fades back and the points fly to the score.
 
 - `src/holo/figures.js` sculpts the fighters in a worker while the cards are dealt; `compile.ts` turns the script into one timed battle (no rules in it, only results from the events); `show.js` and `stage.js` draw it.
