@@ -7,7 +7,7 @@ import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { BattleArena } from './HoloArena';
 import { CardView } from './CardView';
 import { ThemeCtx } from './themeCtx';
-import { HoloFigure } from './HoloFigure';
+import { JesterHolo } from './JesterHolo';
 import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
 import { TEST_LABEL, type Prefs, type Speed, type Stats } from './prefs';
@@ -43,7 +43,7 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       {offerTutorial && (
         <div className="overlay tutorial-offer">
           <div className="panel">
-            <div className="coach-jester fig-actor big"><HoloFigure card={{ id: 'coach', rank: 'JESTER', suit: null }} pose="idle" /></div>
+            <JesterHolo big />
             <h2>New here?</h2>
             <p>The Jester can show you how to play in a quick practice game.</p>
             <div className="menu-buttons">

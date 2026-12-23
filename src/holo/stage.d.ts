@@ -6,6 +6,8 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement);
   /** Drawing resolution, 1 = full. Lowered on slow devices. */
   scale: number;
+  /** Fixed drawing size in pixels; null = follow the canvas on the page. */
+  force: [number, number] | null;
   has(name: string): boolean;
   model(name: string): unknown;
   put(name: string, s: Sculpture): void;

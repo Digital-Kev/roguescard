@@ -23,7 +23,7 @@ export interface FxKit {
   line(a: Vec, b: Vec, width: number, color: Vec, a0: number, a1: number): void;
 }
 export interface Label { side: number; text: string; at: number; to?: number; p: Vec }
-export interface Frame { labels: Label[]; figs: unknown[] }
+export interface Frame { labels: Label[]; figs: unknown[]; /** Vertical view angle for a canvas shape. */ fov: (aspect: number) => number }
 export class Show {
   constructor(stage: Pick<Stage, 'model'>, battle: Battle);
   calm: boolean;

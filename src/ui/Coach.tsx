@@ -3,11 +3,9 @@
 // and lets through the one move the lesson expects (see src/tutorial/script.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CARD_INFO, cardName } from '../engine/cards';
-import type { Action, Card, GameEvent, GameState, Pending, Rank } from '../engine/types';
+import type { Action, GameEvent, GameState, Pending, Rank } from '../engine/types';
 import { ROOK, tutorialMove, YOU } from '../tutorial/script';
-import { HoloFigure } from './HoloFigure';
-
-const JESTER_CARD: Card = { id: 'coach', rank: 'JESTER', suit: null };
+import { JesterHolo } from './JesterHolo';
 
 // ------------------------------------------------------------------ read aloud
 
@@ -227,9 +225,7 @@ export function useTutorial(enabled: boolean, s: GameState, p: Pending, busy: bo
 export function CoachBubble({ text, onNext, voice, onVoice, onSkip }: { text: string; onNext?: () => void; voice: boolean; onVoice: () => void; onSkip: () => void }) {
   return (
     <div className="coach" role="status" aria-live="polite">
-      <div className="coach-jester fig-actor">
-        <HoloFigure card={JESTER_CARD} pose="idle" />
-      </div>
+      <JesterHolo />
       <div className="coach-bubble panel">
         <p>{text}</p>
         <div className="coach-actions">
@@ -250,7 +246,7 @@ export function TutorialFinish({ onChoose }: { onChoose: (c: FinishChoice) => vo
   return (
     <div className="overlay tutorial-finish">
       <div className="panel">
-        <div className="coach-jester fig-actor big"><HoloFigure card={JESTER_CARD} pose="win" /></div>
+        <JesterHolo pose="win" big />
         <h1>You're ready!</h1>
         <p>You know how to hide cards, attack, win a war, roll the Jester, use a 10 and slap with a Jack. Hold any card in a game to learn what it does.</p>
         <div className="menu-buttons">
@@ -288,7 +284,7 @@ export function JesterTip({ rank, onClose }: { rank: Rank; onClose: () => void }
   const label = rank === '00' ? 'Double‑O' : cardName({ id: 't', rank, suit: null });
   return (
     <div className="coach coach-tip" role="status">
-      <div className="coach-jester fig-actor"><HoloFigure card={JESTER_CARD} pose="idle" /></div>
+      <JesterHolo />
       <div className="coach-bubble panel">
         <p><b>Jester tip:</b> that {label} is <b>{info.move}</b>. {info.short}</p>
         <div className="coach-actions">

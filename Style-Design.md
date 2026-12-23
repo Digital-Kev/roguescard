@@ -144,7 +144,7 @@ In a game, `HoloArena.tsx` plays the battle script with 3D glass fighters instea
 | Lose game | Lights dim, cards collapse, minor‑key sting |
 
 ## 4b. Tutorial coach
-The Jester (the game's own hologram figure) guides new players through a set-up practice game against Rook. A speech bubble sits in the upper middle of the table, with a voice on/off button, Skip and Next. During a lesson only the card or target the Jester asks for can be tapped: it gets a pulsing ring in the theme accent, and the other hand cards fade back. Tips are read aloud with the device's built-in voice (Settings → Tutorial voice). In real games a smaller Jester tip appears bottom right the first time each special card battles (Settings → Jester tips); the game waits until "Got it".
+The Jester (a small live glass hologram juggling dice, drawn by the battle renderer in `JesterHolo`; the classic line figure where 3D isn't available) guides new players through a set-up practice game against Rook. A speech bubble sits in the upper middle of the table, with a voice on/off button, Skip and Next. During a lesson only the card or target the Jester asks for can be tapped: it gets a pulsing ring in the theme accent, and the other hand cards fade back. Tips are read aloud with the device's built-in voice (Settings → Tutorial voice). In real games a smaller Jester tip appears bottom right the first time each special card battles (Settings → Jester tips); the game waits until "Got it".
 
 ## 5. Sound
 - All synthesized with Tone.js. Music and effects have separate volumes and a mute, and run through a master compressor + limiter so they are loud enough on phone speakers.

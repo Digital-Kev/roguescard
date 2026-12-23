@@ -660,6 +660,11 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .coach > * { pointer-events: auto; }
 .coach-jester { flex: 0 0 auto; width: 74px; height: 100px; }
 .coach-jester.big { width: 96px; height: 128px; margin: 0 auto; }
+.coach-jester.glass { width: 92px; height: 124px; border-radius: 16px; overflow: hidden; background: #07060f; border: 2px solid var(--holo-a); box-shadow: 0 0 14px color-mix(in srgb, var(--holo-a) 60%, transparent); }
+.coach-jester.glass.big { width: 132px; height: 178px; }
+.coach-tip .coach-jester.glass { width: 72px; height: 97px; }
+.coach-jester.glass canvas { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.coach-jester.glass canvas.on { opacity: 1; }
 .coach-bubble { position: relative; flex: 1; background: var(--ui-bg); color: var(--ui-ink); border: 2px solid var(--accent); border-radius: 18px;
   padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-align: left; }
 .coach-bubble::before { content: ''; position: absolute; left: -11px; bottom: 22px; border: 10px solid transparent; border-right-color: var(--accent); border-left: 0; }
@@ -683,6 +688,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 @media (max-width: 700px) {
   .coach { top: calc(env(safe-area-inset-top, 0px) + 14vh); }
   .coach-jester { width: 54px; height: 74px; }
+  .coach-jester.glass:not(.big) { width: 68px; height: 92px; }
   .coach-bubble p { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -9,6 +9,7 @@ import { canPlay, compile, figuresFor, type Duel } from './compile';
 import { cardBack, cardFace, LOOKS } from './looks.js';
 import { FIGURE, FIGURES, MOVES, VICTORY } from './moves';
 import { CHE, restRig } from './rig.js';
+import { portrait } from './portrait';
 import { G, Show } from './show.js';
 
 const names = ['Ann', 'Bo', 'Cy', 'Di'];
@@ -61,6 +62,14 @@ describe('hologram battles', () => {
       }
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the Jester guide going without a jump', () => {
+    for (const pose of ['idle', 'win'] as const) {
+      const b = portrait(pose);
+      expect(sane({ battle: { ...b, len: 30 } } as Duel)).toBe('ok');
+      for (let t = 0.02; t < 30; t += 0.02) expect(Math.abs(b.tracks[0].at(t).hr - b.tracks[0].at(t - 0.02).hr)).toBeLessThan(0.03);
     }
   });
 

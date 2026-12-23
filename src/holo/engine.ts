@@ -98,6 +98,22 @@ function renew() {
   if (stage?.gl.isContextLost()) drop();
 }
 
+/**
+ * Draw one small picture with the shared renderer, off the page. `paint` gets the canvas to copy from.
+ * 'busy' = a battle is on it right now; 'gone' = this renderer was replaced, ask for ready() again.
+ */
+export function borrow(from: Stage, w: number, h: number, paint: (canvas: HTMLCanvasElement) => void): 'drawn' | 'busy' | 'gone' {
+  if (stage !== from || !canvas || from.gl.isContextLost()) return 'gone';
+  if (canvas.isConnected) return 'busy';
+  from.force = [w, h];
+  try {
+    paint(canvas);
+  } finally {
+    from.force = null;
+  }
+  return 'drawn';
+}
+
 /** Start sculpting ahead of the first battle. Safe to call again and again. */
 export function warmUp() {
   if (off) return;
