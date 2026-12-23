@@ -18,6 +18,7 @@ interface Props {
   script: GameEvent[];
   names: string[];
   speed: number;
+  compact?: boolean; // theme gallery / card guide preview
   onDone: () => void;
   initialWar?: number;
   resume?: ArenaResume | null;
@@ -33,7 +34,7 @@ export function BattleArena(p: Props) {
 const RESULT: Record<ResultKind, string> = { win: 'ATTACK WINS', lose: 'DEFENSE HOLDS', tie: 'TIE', void: 'NINE LIVES', fullDefense: 'FULL DEFENSE', warWin: 'WAR WON!', warLose: 'WAR LOST' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDocked, onFail }: Props & { onFail: () => void }) {
+function HoloArena({ script, names, speed, compact, onDone, initialWar = 0, resume, onDocked, onFail }: Props & { onFail: () => void }) {
   const theme = useContext(ThemeCtx);
   const [duel, setDuel] = useState<Duel | null>(null);
   const [defShown, setDefShown] = useState(false);
@@ -56,7 +57,7 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    duckMusic(false);
+    if (!compact) duckMusic(false);
     fns.current.onDone();
   };
 
@@ -96,7 +97,7 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
       if (stop) return;
       const t0 = performance.now();
       const picked = pointOut();
-      const { stage, canvas: cv } = await ready(figuresFor(script, resume));
+      const { stage, canvas: cv } = await ready(figuresFor(script, resume), compact ? 20000 : undefined);
       if (stop) return;
       canvas = cv;
       cv.addEventListener('webglcontextlost', lost);
@@ -134,10 +135,11 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
             setTimeout(() => root.current?.classList.remove('shake'), 800);
             break;
           case 'score': {
-            // the table comes back into view so the points can fly to the player's score
             const R = cv.getBoundingClientRect();
             const p = c.side === null ? [R.width / 2, R.height / 2] : stage.project(show!.at(c.side, 1, t, [0, 0.2, 0]));
             setPop(`+${c.points} ${names[c.pid]}`);
+            if (compact) break; // no table or score board behind a preview
+            // the table comes back into view so the points can fly to the player's score
             setPhase('leave');
             fns.current.onDocked?.(false);
             const target = document.querySelector(`[data-score-pid="${c.pid}"]`);
@@ -210,7 +212,7 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
       queueFrame();
     };
 
-    duckMusic(true);
+    if (!compact) duckMusic(true);
     run().catch(giveUp);
     return () => {
       stop = true;
@@ -231,9 +233,10 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
 
   const atk = duel?.attacker, def = defShown ? duel?.defender : null;
   return (
-    <div className={`arena holo3d ${phase} ${result ? `res-${result}` : ''}`} ref={root} data-noflip>
+    <div className={`arena holo3d ${compact ? 'compact' : ''} ${phase} ${result ? `res-${result}` : ''}`} ref={root} data-noflip>
       <div className="holo3d-host" ref={host} />
       <div className="holo3d-labels" ref={labels} />
+      {compact && phase === 'wait' && <div className="holo3d-wait">Preparing holograms…</div>}
       {phase !== 'wait' && (
         <>
           {atk && (
@@ -256,9 +259,11 @@ function HoloArena({ script, names, speed, onDone, initialWar = 0, resume, onDoc
       {result && <div className={`result-tag r-${result}`}>{RESULT[result]}</div>}
       {pop && <div className="score-pop" key={pop}>{pop}</div>}
       {banner && <div className={`arena-banner b-${banner.kind}`}>{banner.text}</div>}
-      <button className="skip-btn" onClick={finish}>
-        Skip ⏭
-      </button>
+      {!compact && (
+        <button className="skip-btn" onClick={finish}>
+          Skip ⏭
+        </button>
+      )}
     </div>
   );
 }

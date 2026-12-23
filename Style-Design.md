@@ -107,7 +107,7 @@ In a game, `HoloArena.tsx` plays the battle script with 3D glass fighters instea
 - `src/holo/figures.js` sculpts the fighters in a worker while the cards are dealt; `compile.ts` turns the script into one timed battle (no rules in it, only results from the events); `show.js` and `stage.js` draw it.
 - `looks.js` holds one look per theme (same ids as the themes). A new theme needs a look; without one it uses the first.
 - Fast shortens the staging and drops slow motion. Reduced motion removes the screen shake. Resolution drops by itself on slower devices.
-- Any failure hands the same script to the classic arena, so a battle always finishes. Card guide and gallery samples still use the classic arena.
+- Any failure hands the same script to the classic arena, so a battle always finishes. The Card guide and Theme Gallery samples play the same glass battles in a small frame (`compact`), one at a time because they share the one renderer.
 
 ### 4.2 Hologram signature moves (by card attribute)
 | Card | Move | Description |

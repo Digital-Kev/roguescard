@@ -730,4 +730,27 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
   .holo3d .result-tag { font-size: 1.25rem; white-space: nowrap; }
   .holo3d .arena-banner { white-space: normal; width: 88vw; }
 }
+/* small previews: card guide and theme gallery */
+.holo3d.compact { height: clamp(300px, 52vw, 420px); min-height: 0; border-radius: 12px; overflow: hidden; background: #07060f; }
+.tile-table .holo3d.compact { height: auto; border-radius: 0; background: #07060f; }
+.holo3d-wait { color: #fff; opacity: .85; font-size: .95rem; }
+.holo3d.compact .holo3d-side { top: 10px; max-width: 46%; }
+.holo3d.compact .holo3d-side.atk { left: 12px; }
+.holo3d.compact .holo3d-side.def { right: 12px; }
+.holo3d.compact .h-name { font-size: .85rem; }
+.holo3d.compact .h-card { font-size: 1rem; }
+.holo3d.compact .h-move { font-size: .75rem; }
+.holo3d.compact .h-row { margin-top: 4px; gap: 6px; }
+.holo3d.compact .battle-value { font-size: 1.8rem; }
+.holo3d.compact .holo3d-war { top: 10px; font-size: .75rem; }
+.holo3d.compact .holo3d-labels b { font-size: 1.2rem; }
+.holo3d.compact .clash-reason { bottom: 10px; max-width: 94%; font-size: .85rem; }
+.holo3d.compact .result-tag { bottom: 48px; font-size: 1rem; }
+.holo3d.compact .score-pop { color: #fff; font-size: 1.5rem; }
+.holo3d.compact .arena-banner { top: 84px; font-size: 1rem; padding: 6px 14px; width: max-content; max-width: 92%; white-space: normal; }
+.tile-table .holo3d.compact .h-name, .tile-table .holo3d.compact .h-move { display: none; }
+.tile-table .holo3d.compact .h-card { font-size: .8rem; }
+.tile-table .holo3d.compact .battle-value { font-size: 1.3rem; }
+.tile-table .holo3d.compact .result-tag { bottom: 8px; font-size: .85rem; padding: 5px 12px; }
+.tile-table .holo3d.compact .arena-banner { top: 60px; font-size: .8rem; }
 .test-label { margin: 4px 0 0; padding: 4px 12px; border-radius: 999px; display: inline-block; background: #b00020; color: #fff; font-weight: 700; font-size: .85rem; }

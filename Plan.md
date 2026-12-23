@@ -68,7 +68,7 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ Falls back to the classic SVG arena when WebGL2 is missing, too slow, or fails mid‑battle
 - ☑ Test build: `VITE_TEST_LABEL="…"` names it on the menu and keeps its saves apart from the live game's
 - ☐ Try it on a real iPad; decide whether to merge into `main`
-- ☐ Theme Gallery and Card guide samples still show the classic holograms
+- ☑ Theme Gallery and Card guide samples show the glass holograms
 
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sfx, testSound, unmute } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
+import { warmUp } from '../holo/engine';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
-import { Arena } from './Arena';
+import { BattleArena } from './HoloArena';
 import { CardView } from './CardView';
 import { ThemeCtx } from './themeCtx';
 import { HoloFigure } from './HoloFigure';
@@ -182,6 +183,7 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
 // ------------------------------------------------------------------ Gallery
 export function Gallery({ current, onPick, onBack }: { current: string; onPick: (id: string) => void; onBack: () => void }) {
   const [preview, setPreview] = useState<{ theme: string; rank: Rank; key: number } | null>(null);
+  useEffect(warmUp, []);
   const sample: Card[] = [
     { id: 'g1', rank: 'A', suit: 'S' }, { id: 'g2', rank: 'K', suit: 'H' }, { id: 'g3', rank: '7', suit: 'D' }, { id: 'g4', rank: 'JESTER', suit: null },
   ];
@@ -196,7 +198,7 @@ export function Gallery({ current, onPick, onBack }: { current: string; onPick: 
             <CardView card={sample[0]} faceUp={false} size="md" cid={`back-${t.id}`} />
           </div>
           {preview?.theme === t.id && (
-            <Arena key={preview.key} script={demoScript(preview.rank, preview.key)} names={DEMO_NAMES} speed={0.8} compact onDone={() => setPreview(null)} />
+            <BattleArena key={preview.key} script={demoScript(preview.rank, preview.key)} names={DEMO_NAMES} speed={0.8} compact onDone={() => setPreview(null)} />
           )}
         </div>
         <div className="tile-info">
@@ -320,6 +322,7 @@ function Rules() {
 
 function CardGuide() {
   const [demo, setDemo] = useState<{ rank: Rank; key: number } | null>(null);
+  useEffect(warmUp, []);
   return (
     <div className="card-guide">
       {ALL_RANKS.map((r) => {
@@ -336,7 +339,7 @@ function CardGuide() {
             <button className="btn" onClick={() => setDemo({ rank: r, key: Date.now() })}>▶ See it</button>
             {demo?.rank === r && (
               <div className="guide-demo">
-                <Arena key={demo.key} script={demoScript(r, demo.key)} names={DEMO_NAMES} speed={1} compact onDone={() => {}} />
+                <BattleArena key={demo.key} script={demoScript(r, demo.key)} names={DEMO_NAMES} speed={1} compact onDone={() => {}} />
                 <button className="btn" onClick={() => setDemo({ rank: r, key: Date.now() })}>↻ Replay (new dice)</button>
               </div>
             )}

@@ -1,4 +1,4 @@
-import { col } from './rig.js';
+import { col, rng } from './rig.js';
 // The game's 21 themes for the hologram test: glass finish, fighter colours, table, card fronts and backs.
 const FX = { scan: 0, paint: 1, rays: 2, ghost: 3, ink: 4, vector: 5, steam: 6, pixel: 7, stars: 8, smoke: 9, hud: 10, glitch: 11, jelly: 12, divine: 13, sigil: 14, speed: 15, pow: 16, atomic: 17, flame: 18, scribble: 19 };
 const SERIF = 'Georgia, serif', PAL = "'Palatino Linotype', Palatino, 'Book Antiqua', serif", SANS = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif", MONO = "Consolas, Menlo, 'Courier New', monospace", DISP = "'Trebuchet MS', 'Segoe UI', sans-serif", KID = "'Comic Sans MS', 'Chalkboard SE', cursive";

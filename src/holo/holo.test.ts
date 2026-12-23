@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveClash } from '../engine/battle';
 import { ALL_RANKS } from '../engine/cards';
 import { decide } from '../engine/ai';
@@ -6,7 +6,7 @@ import { apply, createGame, DEFAULT_SETTINGS, pending } from '../engine/game';
 import type { Card, ClashResult, GameEvent, GameState, Outcome, Rank } from '../engine/types';
 import { THEMES } from '../themes/themes';
 import { canPlay, compile, figuresFor, type Duel } from './compile';
-import { LOOKS } from './looks.js';
+import { cardBack, cardFace, LOOKS } from './looks.js';
 import { FIGURE, FIGURES, MOVES, VICTORY } from './moves';
 import { CHE, restRig } from './rig.js';
 import { G, Show } from './show.js';
@@ -48,6 +48,20 @@ describe('hologram battles', () => {
     for (const r of ALL_RANKS) expect(FIGURE[r]).toBeTruthy();
     for (const f of FIGURES) expect([!!G[f], !!MOVES[f], !!VICTORY[f]]).toEqual([true, true, true]);
     expect(LOOKS.map((l) => l.id).sort()).toEqual(THEMES.map((t) => t.id).sort());
+  });
+
+  it('draws the card fronts and back of every theme', () => {
+    // a drawing surface that accepts everything: this is about the drawing code itself
+    const pen: object = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : pen), apply: () => pen, set: () => true });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+    try {
+      for (const look of LOOKS) {
+        expect(() => cardBack(look), look.id).not.toThrow();
+        for (const [rank, suit] of [['K', 'H'], ['10', 'S'], ['7', 'D'], ['A', 'C'], ['JESTER', ''], ['00', '']]) expect(() => cardFace({ rank, suit }, look), `${look.id} ${rank}`).not.toThrow();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('plays any card against any card with the real winner', () => {
