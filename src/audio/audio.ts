@@ -7,7 +7,7 @@ export type Sfx =
   | 'win' | 'lose' | 'tie' | 'war' | 'void' | 'slap' | 'swing' | 'switch' | 'redirect' | 'score' | 'discard'
   | 'rowShuffle' | 'reshuffle' | 'gameWin' | 'gameLose' | 'fullDefense'
   // hologram duel
-  | 'rise' | 'whoosh' | 'tap' | 'parry' | 'dissolve' | 'bounce' | 'dieLand'
+  | 'rise' | 'whoosh' | 'tap' | 'parry' | 'dissolve' | 'bounce' | 'dieLand' | 'blast'
   // signature moves
   | 'm-JESTER' | 'm-A' | 'm-K' | 'm-Q' | 'm-J' | 'm-10' | 'm-9' | 'm-8' | 'm-7' | 'm-6' | 'm-5' | 'm-4'
   | 'm-3' | 'm-2' | 'm-1' | 'm-0' | 'm-00';
@@ -475,6 +475,7 @@ function play(name: Sfx, t: number) {
     case 'reveal': F('E5', 0.12, t, 0.5); break;
     case 'dice': for (let i = 0; i < 6; i++) tick(t + i * 0.06 + Math.random() * 0.02, 3500, 0.015); K('C4', 0.03, t + 0.4, 0.2); break;
     case 'bounce': tick(t, 1800 + Math.random() * 2600, 0.012); break;
+    case 'blast': K('F1', 0.5, t + 0.03, 0.9); N(t + 0.03, 0.5, 2400, 120); for (let i = 0; i < 6; i++) tick(t + 0.18 + i * 0.05, 3600 - i * 450, 0.02); break;
     case 'dieLand': tick(t, 900 + Math.random() * 400, 0.03); break;
     case 'clash': M('C4', 0.25, t); K('G1', 0.25, t, 0.8); break;
     case 'win': arp(['C5', 'E5', 'G5', 'C6'], t, 0.07, '8n'); break;

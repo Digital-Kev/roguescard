@@ -762,10 +762,44 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .test-label { margin: 4px 0 0; padding: 4px 12px; border-radius: 999px; display: inline-block; background: #b00020; color: #fff; font-weight: 700; font-size: .85rem; }
 
 /* ================= flat card battles (3D switched off, src/flat) ================= */
-.flat-bg { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: rgba(9, 7, 24, .9); background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--holo-a) 24%, rgba(14, 11, 34, .93)), rgba(7, 5, 18, .96) 72%); }
+.flat-bg { position: absolute; inset: -30px; /* the shake never shows the table at the sides */ opacity: 0; transition: opacity .3s; background: rgba(9, 7, 24, .9); background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--holo-a) 24%, rgba(14, 11, 34, .93)), rgba(7, 5, 18, .96) 72%); }
 .flat.on .flat-bg { opacity: 1; }
 .flat.leave .flat-bg { opacity: .12; transition: opacity .45s .1s; }
 .flat-layer { position: absolute; inset: 0; pointer-events: none; }
+.flat:not(.leave) .flat-layer { overflow: hidden; }
+.flat.leave .flat-back { opacity: 0; transition: opacity .3s; }
+/* whole-screen effects (src/flat/screen.ts): small pictures scaled up */
+.flat-scr { --c: color-mix(in srgb, var(--holo-a) 74%, #fff); position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.flat-scr.side-1 { --c: color-mix(in srgb, var(--holo-b) 74%, #fff); }
+.flat-scr svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.scr-flash { background: radial-gradient(circle closest-side, #fff, color-mix(in srgb, var(--c) 70%, transparent) 30%, transparent); }
+.scr-core { background: radial-gradient(circle closest-side, #fff 25%, #ffe9a3 45%, rgba(255, 150, 50, .6) 65%, transparent); }
+.scr-puff { background: radial-gradient(circle closest-side, #ffe08a, rgba(255, 140, 50, .85) 45%, rgba(200, 50, 40, .35) 75%, transparent); }
+.scr-puff.heat-1 { background: radial-gradient(circle closest-side, #fff, color-mix(in srgb, var(--c) 85%, transparent) 50%, transparent); }
+.scr-puff.heat-2 { background: radial-gradient(circle closest-side, #ffb347, rgba(255, 95, 50, .75) 50%, transparent); }
+.scr-glow { background: radial-gradient(circle closest-side, color-mix(in srgb, var(--c) 78%, transparent), color-mix(in srgb, var(--c) 30%, transparent) 42%, transparent); }
+.scr-edges { background: radial-gradient(ellipse 72% 72% at 50% 50%, transparent 55%, color-mix(in srgb, var(--c) 75%, transparent)); }
+.scr-edges.red { --c: #ff2b45; }
+.scr-rays path { fill: var(--c); opacity: .22; }
+.scr-shock { box-sizing: border-box; border-radius: 50%; border: 7px solid var(--c); box-shadow: 0 0 14px var(--c), inset 0 0 22px var(--c); }
+.scr-dome { box-sizing: border-box; border-radius: 50%; border: 2px solid var(--c); background: radial-gradient(circle closest-side, transparent 55%, color-mix(in srgb, var(--c) 45%, transparent)); }
+.scr-crack path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linejoin: bevel; }
+.scr-crack path.wide { stroke: var(--c); stroke-width: 6; opacity: .45; }
+.scr-bolt path { fill: none; stroke: #fff; stroke-width: 4; stroke-linejoin: miter; }
+.scr-bolt path.wide { stroke: var(--c); stroke-width: 15; opacity: .5; }
+.scr-slash { border-radius: 50%; background: linear-gradient(transparent, var(--c) 30%, #fff 45%, #fff 55%, var(--c) 70%, transparent); }
+.scr-pillar { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 55%, transparent) 30%, color-mix(in srgb, #fff 70%, transparent) 50%, color-mix(in srgb, var(--c) 55%, transparent) 70%, transparent); }
+.scr-pillar.gold { --c: #ffd54a; }
+.scr-spot { transform-origin: 50% 0; opacity: .5; transition: opacity .4s; }
+.scr-bit { background: var(--c); }
+.scr-bit.shard { clip-path: polygon(50% 0, 100% 70%, 20% 100%); }
+.scr-bit.spark { border-radius: 9px; background: #fff; box-shadow: 0 0 6px 1px var(--c); }
+.scr-bit.streak { border-radius: 9px; background: linear-gradient(90deg, #fff, var(--c)); }
+.scr-bit.confetti { height: 60%; }
+.scr-bit.tint-1 { background: #fff; }
+.scr-bit.confetti.tint-0 { background: #ffd54a; }
+.scr-bit.confetti.tint-1 { background: #ff6b8b; }
+.scr-bit.confetti.tint-2 { background: #5fe0c0; }
 .flat-card, .flat-fx, .flat-points, .flat-die.die { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
 .flat-card { pointer-events: none; }
 .flat-card .card { box-shadow: 0 8px 18px rgba(0,0,0,.45); }

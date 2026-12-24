@@ -35,6 +35,30 @@ export const FLAT_MOVES: Record<Rank, FlatMove> = {
   '00': { how: 'drop', art: 'halo', n: 2, size: 1.35 },
 };
 
+/** What a winning blow does to the whole screen, on top of the shared light, shockwave and shake (screen.ts). */
+export type Blast =
+  | 'shards' | 'confetti' | 'sparks' | 'crack' | 'rays' | 'lance' | 'cut' | 'backcut' | 'cross' | 'claws' | 'bolts' | 'pillar' | 'heaven'
+  | 'waves' | 'nova' | 'hand' | 'd20' | 'dome' | 'cards' | 'dice' | 'crowns' | 'stars' | 'halos' | 'quake';
+export const FLAT_BLAST: Record<Rank, Blast[]> = {
+  JESTER: ['confetti', 'dice'],
+  A: ['lance', 'sparks', 'rays'],
+  K: ['cut', 'crack', 'shards'],
+  Q: ['stars', 'rays', 'sparks'],
+  J: ['hand', 'crack'],
+  '10': ['pillar', 'crowns'],
+  '9': ['claws', 'shards'],
+  '8': ['cards', 'sparks'],
+  '7': ['waves', 'sparks'],
+  '6': ['dome', 'rays', 'shards'],
+  '5': ['backcut', 'waves', 'shards'],
+  '4': ['quake', 'crack', 'shards'],
+  '3': ['bolts', 'sparks'],
+  '2': ['cross', 'shards'],
+  '1': ['d20', 'confetti'],
+  '0': ['nova', 'shards'],
+  '00': ['heaven', 'halos'],
+};
+
 /** What a card holds up when it is attacked. */
 export const FLAT_GUARD: Record<Rank, ArtName> = {
   JESTER: 'star', A: 'shield', K: 'sword', Q: 'magic', J: 'hand', '10': 'shield', '9': 'shield', '8': 'cards', '7': 'staff',

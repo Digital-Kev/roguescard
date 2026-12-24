@@ -78,6 +78,7 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 ## Phase 11 — Battles without 3D
 - ☑ Settings → Battle animations: 3D holograms, or Flat cards for older devices (no WebGL is created at all)
 - ☑ Flat battles for all 17 cards: attack, guard, specials, dice, slap, redirect, war and scoring
+- ☑ Full-screen lights, shockwaves, explosions and debris, with a finish per card
 - ☑ The 4 throws its bowling ball overhead instead of charging
 - ☐ Check on a real older device
 

@@ -114,7 +114,10 @@ Settings → Battle animations → **Flat cards (no 3D)** swaps every battle, th
 
 - `src/flat/moves.ts` gives each card an attack and a guard, `src/flat/art.ts` holds the drawings (inline SVG, coloured by the theme's hologram colours), and `FlatArena.tsx` plays the same event script as the 3D arena.
 - Only `transform` and `opacity` are animated; no filters, blur or 3D transforms, so old devices keep up. The flip is a sideways squeeze.
-- The loser's card splits in two; on a tie both cards clash and shake.
+- The loser's card splits in two and the halves fly to the edges of the screen; on a tie both cards clash and shake.
+- `src/flat/screen.ts` makes battles fill the whole screen: a lamp over each card, shockwaves, edge glow, a fireball at the winning blow, and debris that bounces off the screen's sides. `FLAT_BLAST` in `moves.ts` gives each card its own finish (King: one huge cut and a cracked screen; 3: lightning; 10: a gold pillar and falling crowns; Jack: a giant hand…).
+- Glows are small pictures scaled up, to save memory. When frames get slow, the number of pieces drops by itself.
+- Flash safety: everything bright in a blow peaks together as one flash, `flash()` runs at most twice a second, and Fast lights up only winning blows. Reduced motion has no flash, shake or debris.
 - The choice is fixed when a battle starts; changing it takes effect from the next battle.
 
 Moves must never look suggestive: no hip or chest charges. The 4 lifts its ball overhead with both hands and throws, feet planted.

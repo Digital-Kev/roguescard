@@ -9,6 +9,7 @@ import { youText } from '../engine/text';
 import type { Card, ClashResult, GameEvent, Rank, Roll } from '../engine/types';
 import { ART, type ArtName } from '../flat/art';
 import { FLAT_GUARD, FLAT_MOVES } from '../flat/moves';
+import { createScreen } from '../flat/screen';
 import type { ResultKind } from '../holo/compile';
 import type { ArenaResume } from './Arena';
 import { Corner, RESULT } from './BattleHud';
@@ -51,6 +52,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
   const [phase, setPhase] = useState<'wait' | 'on' | 'leave'>('wait');
   const root = useRef<HTMLDivElement>(null);
   const fx = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
   const els = useRef<(HTMLDivElement | null)[]>([null, null]);
   const done = useRef(false);
   const fns = useRef({ onDone, onDocked });
@@ -69,6 +71,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
     const box = root.current!, layer = fx.current!;
     const S = speed, quick = speed < 0.7;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scr = createScreen({ box, back: back.current!, front: layer, speed, calm, compact: !!compact }); // whole-screen effects
     const hidden: HTMLElement[] = [];
     const at: (Spot | null)[] = [null, null]; // where each card is now
     let stop = false, key = 0, docked = false, slapped = false, met = false, decided = false;
@@ -131,11 +134,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
         void draw('star', side, w * 0.17, [{ ...p }, { x: p.x + Math.cos(a) * w * 1.1, y: p.y + Math.sin(a) * w * 1.1, r: 220, s: 0.4, o: 0 }], 520, { easing: OUT });
       }
     };
-    const shake = (hard: boolean) => {
-      if (calm) return;
-      const n = hard ? 9 : 4;
-      box.animate([{ transform: 'none' }, { transform: `translate(${n}px, ${-n / 2}px)` }, { transform: `translate(${-n}px, ${n / 2}px)` }, { transform: `translate(${n / 2}px, 0)` }, { transform: 'none' }], { duration: 320 * S });
-    };
+    const lamp = (i: number) => scr.spot(i, foes[i] ? home(i) : null, cardW() * 2.3);
     const say = async (text: string, kind: string, ms: number) => {
       setBanner({ text: youText(text), kind });
       await wait(ms);
@@ -202,6 +201,9 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       s('whoosh');
       const mid = { x: (from.x + h.x) / 2, y: Math.min(from.y, h.y) - cardW() * 0.4, r: -9, s: 1 };
       await card(0, [mid, { ...h, s: 1.12 }, h], 620, SOFT, [0, 0.5, 0.86, 1]);
+      alive();
+      lamp(0);
+      scr.shock(h, 0, 0.6);
     };
     const reveal = async (e: Extract<GameEvent, { type: 'reveal' }>) => {
       open();
@@ -220,6 +222,10 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       flushSync(() => setFaceUp(true));
       await card(1, [{ ...h, y: h.y - 16, w: 1, s: 1.12 }, h], 260, OUT);
       s('reveal');
+      alive();
+      lamp(1);
+      scr.light(h, 1, 0.7);
+      scr.shock(h, 1, 0.6);
     };
     const squareUp = async () => {
       if (met) return;
@@ -248,7 +254,14 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       const px = w * (m.size ?? 1), n = m.n ?? 1;
       const edge = { x: t.x - k * w * (blocked ? 0.95 : 0.35), y: t.y }; // where the blow lands
       const after: (void | null | HTMLElement | Promise<unknown>)[] = [];
-      const land = () => { if (!stop) { boom(edge, i, blocked ? 0.75 : 1.15); after.push(hit()); } };
+      const land = () => {
+        if (stop) return;
+        boom(edge, i, blocked ? 0.75 : 1.15);
+        if (blocked) scr.block(edge, i);
+        else scr.blast(rankOf(i), edge, i);
+        after.push(hit());
+      };
+      if (!blocked) scr.gather(h, i);
       const windUp = () => card(i, [{ ...h, x: h.x - k * w * 0.16, r: -k * 13 }], 240, OUT);
       const settle = () => card(i, [h], 300);
       switch (m.how) {
@@ -271,7 +284,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
             const aim = m.art === 'lance' ? k * 14 : 0;
             await play(el, [{ ...a }, { x: (a.x + edge.x) / 2, y: Math.min(a.y, edge.y) - w * 0.16 + off * 0.3, r: turn / 2 }, { x: edge.x, y: edge.y + off * 0.4, r: turn + aim }], 300, 'linear');
             if (!j) land();
-            if (blocked && !j) await play(el, [{ x: edge.x, y: edge.y, r: turn }, { x: edge.x - k * w * 0.5, y: edge.y - w * 0.3, r: turn - k * 120 }, { x: edge.x - k * w * 0.8, y: edge.y + w * 1.1, r: turn - k * 260, o: 0 }], 460, 'linear');
+            if (blocked && !j) scr.ricochet(m.art, edge, i, px); // knocked away, off the edges of the screen
             el?.remove();
           });
           await Promise.all(flights);
@@ -304,7 +317,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
           land();
           await draw(m.art, i, px, blocked
             ? [{ ...edge, r: spin }, { x: edge.x - k * w * 0.7, y: floor, r: spin - k * 200, o: 0 }]
-            : [{ ...edge, r: spin }, { x: t.x + k * w * 1.3, y: floor, r: spin + k * 300, o: 0 }], 420, { easing: 'linear' });
+            : [{ ...edge, r: spin }, { x: i ? -px : size().W + px, y: floor, r: spin + k * 500 }], 420, { easing: 'linear' });
           break;
         }
         case 'drop': {
@@ -373,7 +386,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
     };
 
     // ---------- the fight ----------
-    /** The loser is cut in two and falls away. */
+    /** The loser is cut in two; the halves fly to the edges of the screen, hit them and drop. */
     const breakUp = async (i: number) => {
       const el = els.current[i], h = { ...(at[i] ?? home(i)) }, w = cardW();
       if (!el || stop) return;
@@ -389,13 +402,19 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       el.style.opacity = '0';
       if (at[i]) at[i]!.o = 0;
       await Promise.all(halves.map(async (c, n) => {
-        const d = n ? 1 : -1;
-        await play(c, [h, { ...h, x: h.x + d * w * 0.12, y: h.y + d * 5, r: d * 5 }, { ...h, x: h.x + d * w * 0.55, y: h.y + w * (n ? 1.5 : 1.0), r: d * 42, o: 0 }], 820, 'ease-in', [0, 0.25, 1]);
+        const d = n ? 1 : -1, { W, H } = size(), out = -dir(i);
+        // the lower half goes to the near side wall, the upper one to the top
+        const wall = n ? { x: out > 0 ? W - w * 0.4 : w * 0.4, y: h.y + w * 0.5 } : { x: h.x + dir(i) * w * 0.5, y: w * 0.4 };
+        setTimeout(() => { if (!stop) scr.debris(wall, i, 8, 'shard', 0.5); }, 900 * 0.46 * S);
+        await play(c, [h, { ...h, x: h.x + d * w * 0.12, y: h.y + d * 5, r: d * 5 }, { ...h, ...wall, r: d * 150 }, { ...h, x: wall.x + (n ? dir(i) * w * 0.7 : dir(i) * w * 0.3), y: H + w, r: d * 330 }], 900, 'linear', [0, 0.16, 0.46, 1]);
         c.remove();
       }));
     };
     const cheer = async (i: number) => {
       const h = home(i), w = cardW();
+      scr.dim(1 - i, 0.1);
+      scr.dim(i, 0.9);
+      if (!quick) scr.rays(h, i, 1700, 0.6);
       void draw('ring', i, w * 1.6, [{ ...h, s: 0.5 }, { ...h, s: 1.7, o: 0 }], 800, { easing: OUT });
       await card(i, [{ ...h, y: h.y - w * 0.3, s: 1.16, r: -6 }, { ...h, s: 1.1, r: 4 }, { ...h, y: h.y - w * 0.1, s: 1.14 }, { ...h, s: 1.08 }], 760, OUT);
     };
@@ -405,7 +424,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       decided = true;
       await attack(win, false, () => {
         s(rankOf(win) === 'J' ? 'slap' : 'clash');
-        shake(true);
+        s('blast');
         const h = home(lose);
         ending = card(lose, [{ ...h, x: h.x - dir(lose) * cardW() * 0.2, r: -dir(lose) * 12 }], 150, OUT).then(() => breakUp(lose));
       });
@@ -417,6 +436,8 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       if (r.zeroCard) {
         s('m-0');
         const h = home(0);
+        scr.rays(h, 0, 1200, 0.6);
+        scr.edges(0, 0.6);
         for (let n = 0; n < 3; n++) void draw('ring', 0, w * 1.5, [{ ...h, s: 0.4 }, { ...h, s: 1.7, o: 0 }], 700, { delay: n * 150, easing: OUT });
         await card(0, [{ ...h, s: 1.18 }, h], 560);
       }
@@ -425,6 +446,8 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
         if (!side.ability || (r.zeroCard && i === 0) || side.card.rank === '6') continue;
         alive();
         s(`m-${side.card.rank}` as Sfx);
+        scr.light(h, i, 0.8, 800);
+        scr.pillar(h.x, i, w * 1.6);
         const art = side.card.rank === '5' || side.card.rank === '3' ? null : FLAT_MOVES[side.card.rank].art;
         if (side.card.rank === '2') {
           // Double: a twin card steps out and back in
@@ -439,12 +462,14 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       }
       if (r.reverse) {
         const mid = { x: size().W / 2, y: home(0).y };
+        for (const n of [0, 1]) scr.shock(mid, n, 0.8, n * 200, 900);
         await draw('reverse', r.attacker.ability && (r.attacker.card.rank === '5' || r.attacker.card.rank === '3') ? 0 : 1, w * 1.1, [{ ...mid, s: 0.3, o: 0 }, { ...mid, s: 1.1, r: -120 }, { ...mid, r: -360 }, { ...mid, s: 1.4, r: -420, o: 0 }], 900, { offsets: [0, 0.25, 0.8, 1] });
       }
       for (const i of [0, 1]) if (list[i].stripped) {
         // its power drains away
         const h = home(i);
         setGreyAt(i);
+        scr.dim(i, 0.12);
         void draw('ring', 1 - i, w * 1.5, [{ ...h, s: 1.7, o: 0 }, { ...h, s: 0.5 }, { ...h, s: 0.2, o: 0 }], 460);
         await card(i, [{ ...h, r: 6, s: 0.94 }, { ...h, r: -4, s: 0.94 }, h], 340);
       }
@@ -464,6 +489,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       for (const t of [380, 640]) setTimeout(() => s('bounce'), t * S);
       await wait(last);
       s('dieLand');
+      for (const i of [0, 1]) if (list[i].rolls.length) scr.shock({ x: home(i).x, y: home(i).y + w * 0.95 }, i, 0.35, 0, 480);
       await wait(240);
     };
 
@@ -471,6 +497,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
     const nineLives = async () => {
       const w = cardW(), h = home(1);
       s('m-9');
+      scr.dome(h, 1, 1, 2100);
       const lives = Array.from({ length: 9 }, (_, n) => {
         const a = (n / 9) * Math.PI * 2 - Math.PI / 2, p = { x: h.x + Math.cos(a) * w * 0.85, y: h.y + Math.sin(a) * w * 0.98 };
         return draw('shield', 1, w * 0.42, [{ ...h, s: 0.2, o: 0 }, { ...p, s: 1.15 }, { ...p }, { ...p }, { x: h.x + Math.cos(a) * w * 1.5, y: h.y + Math.sin(a) * w * 1.6, o: 0 }], 2100, { offsets: [0, 0.18, 0.25, 0.85, 1], delay: n * 35 });
@@ -510,8 +537,16 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       await Promise.all([0, 1].map((i) => { const h = home(i); return card(i, [{ ...h, x: h.x - dir(i) * w * 0.2, r: -dir(i) * 9 }, { ...h, x: mid - dir(i) * w * 0.56, r: dir(i) * 10 }], 420, 'ease-in', [0, 0.45, 1]); }));
       alive();
       s('clash');
-      boom({ x: mid, y: home(0).y }, 0, 1.4);
-      shake(true);
+      s('blast');
+      const hub = { x: mid, y: home(0).y };
+      boom(hub, 0, 1.4);
+      // both colours meet along a bright seam
+      scr.flash(hub, 0);
+      scr.fireball(hub, 0, 1.15);
+      scr.pillar(mid, 0, w * 1.4);
+      for (const i of [0, 1]) { scr.light(home(i), i); scr.shock(hub, i, 1, i * 110); scr.debris(hub, i, 14, 'spark', 1.1); }
+      scr.crack(hub, 1);
+      scr.shake(14);
       await Promise.all([0, 1].map((i) => { const h = home(i); return card(i, [{ ...h, x: h.x - dir(i) * w * 0.15, r: -dir(i) * 8 }, h], 420, OUT); }));
     };
 
@@ -526,6 +561,9 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       if (kind === 'fullDefense') {
         const h = home(1), w = cardW();
         setGreyAt(0);
+        scr.dome(h, 1, 1.25, 1500);
+        scr.rays(h, 1, 1500);
+        scr.edges(1, 0.7, 1300);
         void draw('shield', 1, w * 2, [{ ...h, s: 0.3, o: 0 }, { ...h, s: 1.1, o: 0.95 }, { ...h, o: 0.95 }, { ...h, s: 1.2, o: 0 }], 1300, { offsets: [0, 0.2, 0.75, 1] });
         if (foes[0] && at[0]) void card(0, [{ ...home(0), y: home(0).y + w * 0.1, r: -10, s: 0.94 }], 420);
         await say('FULL DEFENSE', 'shield', 1300);
@@ -541,10 +579,13 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       if (foes[1]) {
         await attack(0, true, async () => {
           s('m-6');
+          scr.shock(h, 1, 1, 80);
+          scr.edges(1, 0.6);
           void draw('reverse', 1, w * 1.5, [{ ...h, s: 0.4 }, { ...h, r: 300, s: 1.15 }, { ...h, r: 420, s: 1.4, o: 0 }], 800);
           await card(1, [{ ...h, r: -360 }], 620, OUT);
           at[1] = h;
         });
+        scr.spot(1, null);
         await card(1, [{ x: size().W / 2, y: -w, r: 90, s: 0.6 }], 420, IN);
       } else s('m-6');
       await text;
@@ -559,7 +600,12 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       alive();
       s('slap');
       boom(mid, jack, 1.5);
-      shake(true);
+      scr.flash(mid, jack);
+      scr.light(mid, jack, 1.1);
+      scr.shock(mid, jack);
+      scr.crack(mid, jack, 1.1);
+      scr.debris(mid, jack, 14, 'spark');
+      scr.shake(14);
       void draw('hand', jack, w * 1.6, [{ ...mid }, { ...mid, s: 0.95 }, { ...mid, o: 0 }], 900);
       if (other) void recoil(1 - jack, 0.8);
       await say('SLAP JACK!', 'slap', 1200);
@@ -570,7 +616,13 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       if (foes[1]) setFoes(foes[0], null, false);
       clear();
       met = decided = false;
+      scr.spot(1, null);
+      lamp(0);
       const h = home(0), w = cardW(), px = w * 1.7;
+      scr.gather(h, 0);
+      scr.edges(0, 0.7, 1000);
+      scr.slash(h, 0, -24, 330, 1.3);
+      scr.shock(h, 0, 1, 380, 800);
       const text = say('BIG SWING!', 'swing', 1050);
       s('m-K');
       const p = { x: h.x, y: h.y - px * 0.4 };
@@ -585,6 +637,8 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
       open();
       const w = cardW(), { W } = size(), mid = home(0).y;
       s('switch');
+      scr.light({ x: W / 2, y: mid }, 0, 1.1, 1300);
+      scr.storm('magic', 0, 9, w * 0.4);
       const y = [mid - w * 1.35, mid + w * 1.35];
       for (let row = 0; row < 2; row++) for (let n = 0; n < 5; n++) {
         const x = W / 2 + (n - 2) * w * 0.62, bend = (row ? 1 : -1) * w * 0.5;
@@ -595,6 +649,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
 
     const score = async (e: Extract<GameEvent, { type: 'score' }>) => {
       s('score');
+      if (compact) scr.dim(0, 0.3);
       const i = foes[0]?.pid === e.playerId ? 0 : foes[1]?.pid === e.playerId ? 1 : null;
       const p = i === null ? { x: size().W / 2, y: size().H / 2 } : home(i);
       const target = compact ? null : spotOf(document.querySelector(`[data-score-pid="${e.playerId}"]`));
@@ -623,6 +678,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
         open();
         await Promise.all([0, 1].map((i) => {
           at[i] = { ...home(i), x: home(i).x - dir(i) * cardW() * 0.6, o: 0 };
+          lamp(i);
           return foes[i] && card(i, [home(i)], 260, OUT);
         }));
       }
@@ -646,7 +702,9 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
           case 'war':
             setWar(e.depth);
             s('war');
-            shake(true);
+            scr.edges(0, 0.8, 1100, 'red');
+            for (const n of [0, 1]) scr.bolt({ x: size().W * (0.3 + n * 0.4), y: size().H * 0.85 }, n, n * 90);
+            scr.shake(14);
             await say(`WAR! ×${e.depth}`, 'war', 1100);
             break;
           case 'score': await score(e); break;
@@ -678,12 +736,14 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
         if (!docked || !el || !at[i]) continue;
         at[i] = { ...home(i), o: at[i]!.o };
         el.style.transform = css(at[i]!);
+        lamp(i);
       }
     };
     addEventListener('resize', onResize);
     return () => {
       stop = true;
       removeEventListener('resize', onResize);
+      scr.stop();
       layer.replaceChildren();
       hidden.forEach((el) => (el.style.visibility = ''));
       fns.current.onDocked?.(false);
@@ -696,6 +756,7 @@ export function FlatArena({ script, names, speed, compact, onDone, initialWar = 
   return (
     <div className={`arena holo3d flat ${compact ? 'compact' : ''} ${phase} ${result ? `res-${result}` : ''}`} ref={root} data-noflip data-t={theme.id}>
       <div className="flat-bg" />
+      <div className="flat-layer flat-back" ref={back} />
       {[atk, def].map((f, i) => f && (
         <div key={f.key} className={`flat-card ${grey[i] ? 'grey' : ''}`} ref={(el) => { els.current[i] = el; }} style={{ opacity: 0 }}>
           <CardView card={f.card} faceUp={i === 0 || faceUp} size="lg" cid={`flat-${f.card.id}`} style={cardStyle} />

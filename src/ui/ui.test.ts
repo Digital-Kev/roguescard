@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_RANKS } from '../engine/cards';
 import type { Card, GameEvent, Rank } from '../engine/types';
 import { ART } from '../flat/art';
-import { FLAT_GUARD, FLAT_MOVES } from '../flat/moves';
+import { FLAT_BLAST, FLAT_GUARD, FLAT_MOVES } from '../flat/moves';
+import { flight } from '../flat/screen';
 import { VOICE_LINES, recordingOf } from '../tutorial/voice';
 import { playTutorial } from '../tutorial/tutorial.test';
 import { coachLines, newTipRanks } from './Coach';
@@ -57,5 +58,17 @@ describe('flat battles', () => {
     }
     const looks = ALL_RANKS.map((r) => `${FLAT_MOVES[r].how} ${FLAT_MOVES[r].art} ${FLAT_MOVES[r].n ?? 1}`);
     expect(new Set(looks).size).toBe(ALL_RANKS.length);
+  });
+  it('gives every winning blow its own full-screen finish', () => {
+    expect(new Set(ALL_RANKS.map((r) => FLAT_BLAST[r].join())).size).toBe(ALL_RANKS.length);
+  });
+  it('bounces debris off the sides and lets it fall out of the bottom', () => {
+    for (const vx of [-1500, -300, 0, 800, 2000]) for (let u = 0; u <= 1; u += 0.05) {
+      const p = flight({ x: 500, y: 400 }, vx, -700, 768, 1024, u);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(768);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+    }
+    expect(flight({ x: 500, y: 400 }, 800, -700, 768, 1024, 1).y).toBeGreaterThan(1024);
   });
 });
