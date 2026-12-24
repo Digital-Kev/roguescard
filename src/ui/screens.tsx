@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { sfx, testSound, unmute } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
+import { warmFlat } from '../flat/screen';
 import { warmUp } from '../holo/engine';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { BattleArena } from './HoloArena';
@@ -188,7 +189,7 @@ export function Gallery({ current, onPick, onBack }: { current: string; onPick: 
   const [preview, setPreview] = useState<{ theme: string; rank: Rank; key: number } | null>(null);
   const in3d = useContext(Battles3dCtx);
   useEffect(() => {
-    if (in3d) warmUp();
+    (in3d ? warmUp : warmFlat)();
   }, [in3d]);
   const sample: Card[] = [
     { id: 'g1', rank: 'A', suit: 'S' }, { id: 'g2', rank: 'K', suit: 'H' }, { id: 'g3', rank: '7', suit: 'D' }, { id: 'g4', rank: 'JESTER', suit: null },
@@ -330,7 +331,7 @@ function CardGuide() {
   const [demo, setDemo] = useState<{ rank: Rank; key: number } | null>(null);
   const in3d = useContext(Battles3dCtx);
   useEffect(() => {
-    if (in3d) warmUp();
+    (in3d ? warmUp : warmFlat)();
   }, [in3d]);
   return (
     <div className="card-guide">

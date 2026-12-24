@@ -8,6 +8,7 @@ import type { Action, Card, GameEvent, GameState, Pending, Player, Rank } from '
 import type { ThemeSpec } from '../themes/themes';
 import { ARENA_EVENTS, type ArenaResume } from './Arena';
 import { BattleArena } from './HoloArena';
+import { warmFlat } from '../flat/screen';
 import { warmUp } from '../holo/engine';
 import { CardView } from './CardView';
 import { useCardFlip } from './flip';
@@ -68,10 +69,10 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   useEffect(() => setMusic(theme.music, 'game'), [theme]);
 
-  // sculpt the hologram fighters while the cards are dealt and placed
+  // sculpt the hologram fighters (or get the flat effects ready) while the cards are dealt and placed
   useEffect(() => {
-    if (speed <= 0 || !prefs.battles3d) return;
-    const t = setTimeout(warmUp, 400);
+    if (speed <= 0) return;
+    const t = setTimeout(prefs.battles3d ? warmUp : warmFlat, 400);
     return () => clearTimeout(t);
   }, [speed, prefs.battles3d]);
 

@@ -290,3 +290,20 @@ export function createScreen(o: { box: HTMLElement; back: HTMLElement; front: HT
     stop: () => { stopped = true; cancelAnimationFrame(raf); back.replaceChildren(); },
   };
 }
+
+let warmed = false;
+/** Draws every kind of effect once, almost invisibly and one at a time, so the first explosion doesn't stutter. */
+export function warmFlat() {
+  if (warmed) return;
+  warmed = true;
+  const line = '<svg viewBox="0 0 100 100"><path class="wide" d="M0 0L50 60L100 20"/><path d="M0 0L50 60L100 20"/></svg>';
+  const kinds = ['scr-flash', 'scr-glow', 'scr-edges', 'scr-core', 'scr-puff heat-0', 'scr-puff heat-1', 'scr-puff heat-2', 'scr-shock', 'scr-dome', 'scr-rays', 'scr-crack', 'scr-bolt', 'scr-slash', 'scr-pillar', 'scr-pillar gold', 'scr-bit shard', 'scr-bit spark', 'scr-bit streak', 'scr-bit confetti', 'scr-art'];
+  kinds.forEach((kind, n) => setTimeout(() => {
+    const el = document.createElement('div');
+    el.className = `flat-scr flat-warm ${kind}`;
+    el.innerHTML = kind === 'scr-art' ? ART.impact + ART.star : /rays|crack|bolt/.test(kind) ? line : '';
+    document.body.append(el);
+    el.animate([{ transform: 'translate(20px, 20px) rotate(3deg) scale(.5)' }, { transform: 'translate(60px, 60px) rotate(9deg) scale(4)' }], 160);
+    setTimeout(() => el.remove(), 170);
+  }, 100 + n * 90));
+}

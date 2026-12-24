@@ -772,6 +772,7 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .flat-scr { --c: color-mix(in srgb, var(--holo-a) 74%, #fff); position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
 .flat-scr.side-1 { --c: color-mix(in srgb, var(--holo-b) 74%, #fff); }
 .flat-scr svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.flat-warm { position: fixed; width: 240px; height: 240px; opacity: .008; z-index: 1; }
 .scr-flash { background: radial-gradient(circle closest-side, #fff, color-mix(in srgb, var(--c) 70%, transparent) 30%, transparent); }
 .scr-core { background: radial-gradient(circle closest-side, #fff 25%, #ffe9a3 45%, rgba(255, 150, 50, .6) 65%, transparent); }
 .scr-puff { background: radial-gradient(circle closest-side, #ffe08a, rgba(255, 140, 50, .85) 45%, rgba(200, 50, 40, .35) 75%, transparent); }
