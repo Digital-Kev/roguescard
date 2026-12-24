@@ -109,6 +109,16 @@ In a game, `HoloArena.tsx` plays the battle script with 3D glass fighters instea
 - Fast shortens the staging and drops slow motion. Reduced motion removes the screen shake. Resolution drops by itself on slower devices.
 - Any failure hands the same script to the classic arena, so a battle always finishes. The Card guide and Theme Gallery samples play the same glass battles in a small frame (`compact`), one at a time because they share the one renderer.
 
+### 4.1d Flat battles (3D switched off)
+Settings → Battle animations → **Flat cards (no 3D)** swaps every battle, the gallery and guide samples and the tutorial Jester for versions without WebGL. The two table cards fly up, flip and fight each other as cards.
+
+- `src/flat/moves.ts` gives each card an attack and a guard, `src/flat/art.ts` holds the drawings (inline SVG, coloured by the theme's hologram colours), and `FlatArena.tsx` plays the same event script as the 3D arena.
+- Only `transform` and `opacity` are animated; no filters, blur or 3D transforms, so old devices keep up. The flip is a sideways squeeze.
+- The loser's card splits in two; on a tie both cards clash and shake.
+- The choice is fixed when a battle starts; changing it takes effect from the next battle.
+
+Moves must never look suggestive: no hip or chest charges. The 4 lifts its ball overhead with both hands and throws, feet planted.
+
 ### 4.2 Hologram signature moves (by card attribute)
 | Card | Move | Description |
 |---|---|---|
@@ -144,7 +154,7 @@ In a game, `HoloArena.tsx` plays the battle script with 3D glass fighters instea
 | Lose game | Lights dim, cards collapse, minor‑key sting |
 
 ## 4b. Tutorial coach
-The Jester (a small live glass hologram juggling dice, drawn by the battle renderer in `JesterHolo`; the classic line figure where 3D isn't available) guides new players through a set-up practice game against Rook. A speech bubble sits in the upper middle of the table, with a voice on/off button, Skip and Next. During a lesson only the card or target the Jester asks for can be tapped: it gets a pulsing ring in the theme accent, and the other hand cards fade back. Tutorial lines are spoken in the Jester's own recorded voice (`src/audio/jester/`, matched to the on-screen text in `src/tutorial/voice.ts`): high, silly and giggly but gentle, made with CosyVoice3 in VoiceStudio. The music dips while he talks, and the device's built-in voice steps in if a recording is missing or can't load (Settings → Tutorial voice). In real games a smaller Jester tip appears bottom right the first time each special card battles (Settings → Jester tips); the game waits until "Got it".
+The Jester (a small live glass hologram juggling dice, drawn by the battle renderer in `JesterHolo`; the classic line figure where 3D isn't available or is switched off) guides new players through a set-up practice game against Rook. A speech bubble sits in the upper middle of the table, with a voice on/off button, Skip and Next. During a lesson only the card or target the Jester asks for can be tapped: it gets a pulsing ring in the theme accent, and the other hand cards fade back. Tutorial lines are spoken in the Jester's own recorded voice (`src/audio/jester/`, matched to the on-screen text in `src/tutorial/voice.ts`): high, silly and giggly but gentle, made with CosyVoice3 in VoiceStudio. The music dips while he talks, and the device's built-in voice steps in if a recording is missing or can't load (Settings → Tutorial voice). In real games a smaller Jester tip appears bottom right the first time each special card battles (Settings → Jester tips); the game waits until "Got it".
 
 ## 5. Sound
 - All synthesized with Tone.js. Music and effects have separate volumes and a mute, and run through a master compressor + limiter so they are loud enough on phone speakers.

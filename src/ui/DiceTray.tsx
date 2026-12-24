@@ -12,7 +12,7 @@ export interface TrayDie {
   slot: number; // index within its owner's rolls
 }
 
-const RANGE: Record<Roll['die'], [number, number]> = { d6: [1, 6], d20: [1, 20], high: [8, 15], low: [0, 5] };
+export const RANGE: Record<Roll['die'], [number, number]> = { d6: [1, 6], d20: [1, 20], high: [8, 15], low: [0, 5] };
 const DIE_LABEL: Record<Roll['die'], string> = { d6: 'd6', d20: 'd20', high: '8–15', low: '0–5' };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);

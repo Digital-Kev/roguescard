@@ -3,7 +3,7 @@ import { initAudio, onAudioState, audioRunning, resumeAudio, setMusic, setVolume
 import { createGame } from './engine/game';
 import type { GameEvent, GameState, Settings } from './engine/types';
 import { THEME_BY_ID, THEMES, themeStyle } from './themes/themes';
-import { ThemeCtx } from './ui/themeCtx';
+import { Battles3dCtx, ThemeCtx } from './ui/themeCtx';
 import { GameScreen } from './ui/GameScreen';
 import { loadPrefs, loadSave, loadStats, saveGame, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
 import { CardHoldInfo } from './ui/cardHold';
@@ -79,6 +79,7 @@ export default function App() {
 
   return (
     <ThemeCtx.Provider value={theme}>
+    <Battles3dCtx.Provider value={prefs.battles3d}>
       <div className="app" data-theme={theme.id}>
         <div className="table-bg" />
         {screen === 'menu' && (
@@ -129,6 +130,7 @@ export default function App() {
         {settingsOpen && <SettingsPanel prefs={prefs} onChange={setPrefs} onClose={() => setSettingsOpen(false)} />}
         <CardHoldInfo />
       </div>
+    </Battles3dCtx.Provider>
     </ThemeCtx.Provider>
   );
 }

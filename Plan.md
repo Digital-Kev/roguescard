@@ -75,6 +75,12 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ All 29 tutorial lines recorded in one voice; `ui.test.ts` fails if a line changes without a new recording
 - ☐ Listen on a real iPad
 
+## Phase 11 — Battles without 3D
+- ☑ Settings → Battle animations: 3D holograms, or Flat cards for older devices (no WebGL is created at all)
+- ☑ Flat battles for all 17 cards: attack, guard, specials, dice, slap, redirect, war and scoring
+- ☑ The 4 throws its bowling ball overhead instead of charging
+- ☐ Check on a real older device
+
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
 - Online multiplayer (see Later).

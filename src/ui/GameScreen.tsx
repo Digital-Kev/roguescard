@@ -70,10 +70,10 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   // sculpt the hologram fighters while the cards are dealt and placed
   useEffect(() => {
-    if (speed <= 0) return;
+    if (speed <= 0 || !prefs.battles3d) return;
     const t = setTimeout(warmUp, 400);
     return () => clearTimeout(t);
-  }, [speed]);
+  }, [speed, prefs.battles3d]);
 
   // initial shuffle + deal
   useEffect(() => {

@@ -30,6 +30,7 @@ npm run build      # tsc -b && vite build
 | `src/themes/` | 20 `ThemeSpec` entries (data) + theme CSS |
 | `src/audio/` | Tone.js music presets per theme + sound effects per event; `jester/` holds the recorded tutorial voice |
 | `src/holo/` | 3D glass hologram battles (WebGL2): fighters, looks per theme, script → timed battle |
+| `src/flat/` | Battles without 3D: each card's flat attack, guard and drawings (played by `src/ui/FlatArena.tsx`) |
 | `src/ui/` | React screens, board, hologram arena, slap minigame, docs screens |
 
 ## Rules of the road

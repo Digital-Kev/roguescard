@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { sfx, testSound, unmute } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
@@ -6,7 +6,7 @@ import { warmUp } from '../holo/engine';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { BattleArena } from './HoloArena';
 import { CardView } from './CardView';
-import { ThemeCtx } from './themeCtx';
+import { Battles3dCtx, ThemeCtx } from './themeCtx';
 import { JesterHolo } from './JesterHolo';
 import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
@@ -169,6 +169,9 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
         <Field group label="Animation speed" hint="Instant skips battle animations and shows a one-line result instead">
           <Seg<Speed> value={prefs.speed} options={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]} onChange={(v) => set('speed', v)} />
         </Field>
+        <Field group label="Battle animations" hint="Flat cards turns off all 3D: the cards themselves fight. Best for older or slower devices.">
+          <Seg value={prefs.battles3d ? '3d' : 'flat'} options={[['3d', '3D holograms'], ['flat', 'Flat cards (no 3D)']]} onChange={(v) => set('battles3d', v === '3d')} />
+        </Field>
         <Field label="Theme">
           <select value={prefs.theme} onChange={(e) => set('theme', e.target.value)}>
             {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -183,7 +186,10 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
 // ------------------------------------------------------------------ Gallery
 export function Gallery({ current, onPick, onBack }: { current: string; onPick: (id: string) => void; onBack: () => void }) {
   const [preview, setPreview] = useState<{ theme: string; rank: Rank; key: number } | null>(null);
-  useEffect(warmUp, []);
+  const in3d = useContext(Battles3dCtx);
+  useEffect(() => {
+    if (in3d) warmUp();
+  }, [in3d]);
   const sample: Card[] = [
     { id: 'g1', rank: 'A', suit: 'S' }, { id: 'g2', rank: 'K', suit: 'H' }, { id: 'g3', rank: '7', suit: 'D' }, { id: 'g4', rank: 'JESTER', suit: null },
   ];
@@ -322,7 +328,10 @@ function Rules() {
 
 function CardGuide() {
   const [demo, setDemo] = useState<{ rank: Rank; key: number } | null>(null);
-  useEffect(warmUp, []);
+  const in3d = useContext(Battles3dCtx);
+  useEffect(() => {
+    if (in3d) warmUp();
+  }, [in3d]);
   return (
     <div className="card-guide">
       {ALL_RANKS.map((r) => {
@@ -367,6 +376,7 @@ function Moves() {
     ['Discard down', 'If you hold more than 5 cards at the end of a turn, choose which to discard.'],
     ['Pass-and-play', 'With 2+ humans, a hand-over screen hides cards between players. Slap keys: A (attacker) and L (defender).'],
     ['Speed & skip', 'Use Settings → Animation speed, or the Skip button during a battle.'],
+    ['No 3D', 'On an older device, choose Settings → Battle animations → Flat cards. The cards fight each other without any 3D.'],
   ];
   return (
     <div className="moves">

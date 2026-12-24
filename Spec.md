@@ -138,6 +138,7 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Attack‑loss rule | Keep (flip back, shuffle row) / Discard | Keep |
 | Defender scores | Off / On | Off |
 | Animation speed | Slow / Normal / Fast / Instant | Normal |
+| Battle animations | 3D holograms / Flat cards (no 3D) | 3D holograms |
 | Music / effects volume | 0–100 | 60 / 80 |
 | Theme | 21 themes | Watercolor Spade (the old default, Classic Casino, is kept as "Classic Casino (Original)") |
 

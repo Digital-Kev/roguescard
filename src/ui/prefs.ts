@@ -11,6 +11,8 @@ export interface Prefs {
   sfx: number;
   muted: boolean;
   speed: Speed;
+  /** 3D hologram battles; off = flat card battles, for older devices. */
+  battles3d: boolean;
   lastSettings: Settings;
   /** Tutorial coach reads its tips aloud. */
   coachVoice: boolean;
@@ -52,6 +54,7 @@ export const DEFAULT_PREFS: Prefs = {
   muted: false,
   // Reduced-motion users start on Instant; the Settings choice wins after that.
   speed: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'normal',
+  battles3d: true,
   lastSettings: DEFAULT_SETTINGS,
 };
 

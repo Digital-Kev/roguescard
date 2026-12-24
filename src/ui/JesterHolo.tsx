@@ -7,7 +7,7 @@ import { LOOKS } from '../holo/looks.js';
 import { portrait, PORTRAIT_FIGURES, PORTRAIT_FOV, type PortraitPose } from '../holo/portrait';
 import { Show } from '../holo/show.js';
 import { HoloFigure } from './HoloFigure';
-import { ThemeCtx } from './themeCtx';
+import { Battles3dCtx, ThemeCtx } from './themeCtx';
 
 const JESTER_CARD: Card = { id: 'coach', rank: 'JESTER', suit: null };
 const W = 240, H = 324;
@@ -15,7 +15,8 @@ const FRAME_MS = 1000 / 30;
 
 export function JesterHolo({ pose = 'idle', big }: { pose?: PortraitPose; big?: boolean }) {
   const [classic, setClassic] = useState(() => !holoAvailable());
-  if (classic) return <div className={`coach-jester fig-actor ${big ? 'big' : ''}`}><HoloFigure card={JESTER_CARD} pose={pose} /></div>;
+  const in3d = useContext(Battles3dCtx);
+  if (classic || !in3d) return <div className={`coach-jester fig-actor ${big ? 'big' : ''}`}><HoloFigure card={JESTER_CARD} pose={pose} /></div>;
   return <GlassJester pose={pose} big={big} onFail={() => setClassic(true)} />;
 }
 

@@ -170,7 +170,7 @@ class Builder {
       this.key(i, from + (away - from) * 0.55, { ...m.wind });
       this.key(i, away, { ...m.hit }, 'in');
       this.key(i, at + (o.hold ?? 0.45), {});
-      this.cue(away - 0.1, { do: 'sfx', name: m.how === 'cards' || m.how === 'die' ? 'swing' : 'rise' });
+      this.cue(away - 0.1, { do: 'sfx', name: m.how === 'cards' || m.how === 'die' || m.how === 'ball' ? 'swing' : 'rise' });
       this.missile(i, m, from, away, at, o.blocked ? 0.34 : 0.08);
     }
     this.key(i, at + (o.hold ?? 0.45) + 0.4, { ...g, x: STANCE });
@@ -214,6 +214,21 @@ class Builder {
         return [{ m: 'die', side: i, p: u < 0 ? s.at(i, HAR, t, [0.12, 0.06, 0]) : path(s)(u), q: spinQ(t * 1.6), s: smooth(from, from + 0.15, t) * 0.95, gain: 1.4 }];
       });
       this.fxFns.push((f, t, s) => { const u = (t - away) / (at - away); if (u > 0 && u < 1.1) f.bolt(u, path(s), col(s).C, col(s).A, 0.13); });
+    } else if (m.how === 'ball') {
+      // Four's bowling ball: held overhead between both hands, then a heavy arc that thuds and drops
+      const held = (s: Show, t: number) => { const p = V.mix(s.at(i, HAR, t), s.at(i, HAL, t), 0.5); return [p[0], p[1] + 0.13, p[2]]; };
+      let a: Vec | null = null, b: Vec | null = null;
+      this.propFns.push((t, s) => {
+        if (t < from || t > at + 0.75) return [];
+        a ??= held(s, away);
+        b ??= s.at(foe, CHE, at, [short + 0.12, 0.16, 0]);
+        const u = (t - away) / (at - away);
+        let p: Vec;
+        if (u < 0) p = held(s, t);
+        else if (u < 1) { p = V.mix(a, b, u); p[1] += Math.sin(u * Math.PI) * 0.2; }
+        else { const f = t - at; p = [b[0] + mirror(i) * f * 0.7, Math.max(0.15, b[1] + 0.5 * f - 4.9 * f * f), b[2] + f * 0.3]; }
+        return [{ m: 'ball', side: i, p, q: Q.ax([0, 0, 1], u > 0 ? mirror(i) * u * 4 : 0), s: smooth(from, from + 0.15, t) * (1 - smooth(at + 0.45, at + 0.75, t)), gain: 1.2 }];
+      });
     } else {
       // from above: Ten's crown drops, Double-O's halos close in
       let spot: Vec | null = null;
@@ -315,13 +330,13 @@ class Builder {
     return last + 0.12;
   }
 
-  /** Four rolls a bowling ball at the other fighter's feet. */
+  /** Four rolls a bowling ball at the other fighter's feet: from the chest, down and out in front with both hands. */
   private bowl(who: number, T: number) {
     const foe = 1 - who, z = mirror(foe);
     const t0 = T + 0.1, t1 = t0 + 0.4;
     this.key(who, T - 0.3, {});
-    this.key(who, T - 0.08, { rh: [-0.46, 0.98, 0.36], re: [-0.2, 1, 0.6], cy: -0.4, pit: 0.3, h: 0.74, w: [0, 0.3, 1] });
-    this.key(who, t0, { rh: [0.42, 0.5, 0.24], re: [-0.6, 0.3, 1], cy: 0.25, pit: 0.5, cp: 0.12, h: 0.66, hp: -0.4, wide: 2 }, 'in');
+    this.key(who, T - 0.08, { rh: [0.4, 1.34, 0.16], lh: [0.4, 1.34, -0.16], re: [-0.2, -0.4, 1], le: [-0.2, -0.4, -1], cy: 0, pit: 0.05, h: 0.86, w: [1, 0.3, 0] });
+    this.key(who, t0, { rh: [0.66, 0.5, 0.16], lh: [0.66, 0.5, -0.16], re: [-0.3, 0.2, 1], le: [-0.3, 0.2, -1], cy: 0, pit: 0.55, cp: 0.12, h: 0.68, hp: -0.4, wide: 2 }, 'in');
     this.key(who, t0 + 0.6, { ...guard(this.fig(who)), x: STANCE });
     this.key(foe, t1 - 0.1, {});
     this.key(foe, t1 + 0.08, { h: 0.8, cp: 0.25, hp: 0.3, rh: [0.2, 1.4, 0.55], lh: [0.2, 1.4, -0.55] }, 'out');
@@ -329,9 +344,9 @@ class Builder {
     let a: Vec | null = null;
     this.propFns.push((t, s) => {
       if (t < T - 0.3) return [];
-      const o = [0.17, 0.02, 0];
-      if (t < t0) return [{ m: 'ball', side: who, p: s.at(who, HAR, t, o), s: smooth(T - 0.3, T - 0.1, t), gain: 1.1 }];
-      a ??= s.at(who, HAR, t0, o);
+      const held = (x: number) => { const p = V.mix(s.at(who, HAR, x), s.at(who, HAL, x), 0.5); return [p[0] + 0.12 * z, p[1], p[2]]; };
+      if (t < t0) return [{ m: 'ball', side: who, p: held(t), s: smooth(T - 0.3, T - 0.1, t), gain: 1.1 }];
+      a ??= held(t0);
       const u = (t - t0) / (t1 - t0), x = lerp(a[0], z * 0.95, u), out = Math.abs(x);
       if (z * x > 0 && out > 2.8) return [];
       return [{ m: 'ball', side: who, p: [x, Math.max(0.15, lerp(a[1], 0.15, Math.min(1, u * 3))), lerp(a[2], 0.06, clamp(u))], q: Q.ax([0, 0, 1], -(x - a[0]) / 0.15), s: 1 - (z * x > 0 ? smooth(2.3, 2.8, out) : 0), gain: 1.3 }];

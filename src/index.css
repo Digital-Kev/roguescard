@@ -760,3 +760,29 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .tile-table .holo3d.compact .result-tag { bottom: 8px; font-size: .85rem; padding: 5px 12px; }
 .tile-table .holo3d.compact .arena-banner { top: 60px; font-size: .8rem; }
 .test-label { margin: 4px 0 0; padding: 4px 12px; border-radius: 999px; display: inline-block; background: #b00020; color: #fff; font-weight: 700; font-size: .85rem; }
+
+/* ================= flat card battles (3D switched off, src/flat) ================= */
+.flat-bg { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: rgba(9, 7, 24, .9); background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--holo-a) 24%, rgba(14, 11, 34, .93)), rgba(7, 5, 18, .96) 72%); }
+.flat.on .flat-bg { opacity: 1; }
+.flat.leave .flat-bg { opacity: .12; transition: opacity .45s .1s; }
+.flat-layer { position: absolute; inset: 0; pointer-events: none; }
+.flat-card, .flat-fx, .flat-points, .flat-die.die { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.flat-card { pointer-events: none; }
+.flat-card .card { box-shadow: 0 8px 18px rgba(0,0,0,.45); }
+.flat-card .zero-combo { position: absolute; right: -14%; bottom: -10%; transform: rotate(10deg); }
+.flat-card::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); background: #74747e; opacity: 0; transition: opacity .3s; }
+.flat-card.grey::after { opacity: .5; }
+.flat.leave .flat-card, .flat.leave .flat-die { opacity: 0 !important; }
+.flat-fx { --c: color-mix(in srgb, var(--holo-a) 74%, #fff); }
+.flat-fx.side-1 { --c: color-mix(in srgb, var(--holo-b) 74%, #fff); }
+.flat-fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.flat-fx.side-1:not(.art-staff) svg { transform: scaleX(-1); } /* art is drawn facing right; the staff carries a 7 */
+.flat-points { font: 900 2.4rem/1 var(--font-card); color: #ffe27a; text-shadow: 0 2px 0 #000, 0 0 8px #000; }
+.flat-die.die { box-shadow: 0 3px 6px rgba(0,0,0,.5); animation: none; }
+.flat-die.die small { color: #fff; text-shadow: 0 1px 3px #000; }
+.flat .result-tag { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.flat .holo3d-side, .flat .holo3d-war, .flat .clash-reason, .flat .result-tag, .flat .arena-banner, .flat .skip-btn { z-index: 6; }
+.flat .holo3d-side .dice-row { display: none; } /* the dice already lie under their card */
+.flat.compact .flat-points { font-size: 1.5rem; }
+.flat.compact .result-tag { bottom: 8px; }
+.flat.compact .clash-reason { bottom: 44px; }

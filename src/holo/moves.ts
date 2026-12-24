@@ -20,7 +20,7 @@ export function guard(fig: string): Pose {
 
 export interface Move {
   /** touch = the fighter reaches the target; the others strike from a distance. */
-  how: 'touch' | 'bolt' | 'cards' | 'die' | 'crown' | 'halo';
+  how: 'touch' | 'bolt' | 'cards' | 'die' | 'ball' | 'crown' | 'halo';
   /** Seconds from the start of the wind-up to the blow. */
   lead: number;
   wind: Pose;
@@ -87,9 +87,10 @@ export const MOVES: Record<string, Move> = {
   six: { how: 'touch', lead: 0.44, wind: { ...drawBack, h: 0.84 }, hit: lunge, bone: CHE, gap: 0.1 },
   five: { how: 'touch', lead: 0.46, wind: swordUp, hit: swordDown, bone: CHE, gap: 0.1 },
   four: {
-    how: 'touch', lead: 0.46, bone: CHE, gap: 0.42, own: CHE,
-    wind: { h: 0.72, cp: 0.1, rh: [-0.1, 0.85, 0.55], lh: [-0.1, 0.85, -0.55], w: [0.2, 0.2, 1] },
-    hit: { h: 0.86, cp: -0.16, pit: -0.04, rh: [-0.25, 0.95, 0.6], lh: [-0.25, 0.95, -0.6] },
+    // heaves his bowling ball from overhead with both hands; his feet stay where they are
+    how: 'ball', lead: 0.72,
+    wind: { h: 0.9, yaw: -0.3, pit: -0.05, cy: 0, cp: -0.06, hp: -0.08, rh: [0.02, 1.74, 0.17], lh: [0.02, 1.74, -0.17], re: [-0.2, 0.2, 1], le: [-0.2, 0.2, -1], w: [0.2, 1, 0] },
+    hit: { h: 0.87, yaw: -0.3, pit: 0.14, cy: 0, cp: 0.08, hp: 0, rh: [0.5, 1.42, 0.16], lh: [0.5, 1.42, -0.16], re: [-0.2, -0.4, 1], le: [-0.2, -0.4, -1], w: [1, 0.3, 0] },
   },
   three: {
     how: 'bolt', lead: 0.62,

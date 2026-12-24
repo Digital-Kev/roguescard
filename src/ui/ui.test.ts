@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ALL_RANKS } from '../engine/cards';
 import type { Card, GameEvent, Rank } from '../engine/types';
+import { ART } from '../flat/art';
+import { FLAT_GUARD, FLAT_MOVES } from '../flat/moves';
 import { VOICE_LINES, recordingOf } from '../tutorial/voice';
 import { playTutorial } from '../tutorial/tutorial.test';
 import { coachLines, newTipRanks } from './Coach';
@@ -43,5 +46,16 @@ describe('blocked browser storage', () => {
     expect(() => savePrefs(DEFAULT_PREFS)).not.toThrow();
     expect(() => saveStats({ played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 })).not.toThrow();
     expect(() => clearSave()).not.toThrow();
+  });
+});
+
+describe('flat battles', () => {
+  it('gives every card its own attack and guard, with drawings that exist', () => {
+    for (const r of ALL_RANKS) {
+      expect(ART[FLAT_MOVES[r].art], r).toContain('<svg');
+      expect(ART[FLAT_GUARD[r]], r).toContain('<svg');
+    }
+    const looks = ALL_RANKS.map((r) => `${FLAT_MOVES[r].how} ${FLAT_MOVES[r].art} ${FLAT_MOVES[r].n ?? 1}`);
+    expect(new Set(looks).size).toBe(ALL_RANKS.length);
   });
 });

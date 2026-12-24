@@ -4,15 +4,16 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { duckMusic, sfx } from '../audio/audio';
 import { CARD_INFO, cardName } from '../engine/cards';
 import { youText } from '../engine/text';
-import type { ClashResult, ClashSide, GameEvent } from '../engine/types';
+import type { ClashResult, GameEvent } from '../engine/types';
 import { canPlay, compile, figuresFor, type Cue, type Duel, type ResultKind } from '../holo/compile';
 import { failed, holoAvailable, NotReady, ready } from '../holo/engine';
 import { LOOKS } from '../holo/looks.js';
 import { Show } from '../holo/show.js';
 import { Arena, type ArenaResume } from './Arena';
-import { DieFace, DieLabel } from './DiceTray';
+import { Corner, RESULT } from './BattleHud';
+import { FlatArena } from './FlatArena';
 import { centerOf, stream } from './particles';
-import { ThemeCtx } from './themeCtx';
+import { Battles3dCtx, ThemeCtx } from './themeCtx';
 
 interface Props {
   script: GameEvent[];
@@ -25,13 +26,17 @@ interface Props {
   onDocked?: (docked: boolean) => void;
 }
 
-/** Hologram battle when this device can show one, the classic arena otherwise. */
+/** Flat card battle if the player switched 3D off; else a hologram battle when this device can show one, the classic arena otherwise. */
 export function BattleArena(p: Props) {
+  const [flat] = useState(!useContext(Battles3dCtx)); // a battle that has started keeps its style
+  return flat ? <FlatArena {...p} /> : <Battle3d {...p} />;
+}
+
+function Battle3d(p: Props) {
   const [classic, setClassic] = useState(() => !holoAvailable() || !canPlay(p.script, p.resume));
   return classic ? <Arena {...p} /> : <HoloArena {...p} onFail={() => setClassic(true)} />;
 }
 
-const RESULT: Record<ResultKind, string> = { win: 'ATTACK WINS', lose: 'DEFENSE HOLDS', tie: 'TIE', void: 'NINE LIVES', fullDefense: 'FULL DEFENSE', warWin: 'WAR WON!', warLose: 'WAR LOST' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function HoloArena({ script, names, speed, compact, onDone, initialWar = 0, resume, onDocked, onFail }: Props & { onFail: () => void }) {
@@ -263,33 +268,6 @@ function HoloArena({ script, names, speed, compact, onDone, initialWar = 0, resu
         <button className="skip-btn" onClick={finish}>
           Skip ⏭
         </button>
-      )}
-    </div>
-  );
-}
-
-/** Name, card, dice and value of one fighter, in its top corner. */
-function Corner({ side, name, title, move, info, shown, lost }: { side: 'atk' | 'def'; name: string; title: string; move: string; info?: ClashSide; shown: boolean; lost: boolean }) {
-  return (
-    <div className={`holo3d-side ${side} ${lost ? 'lost' : ''}`}>
-      <div className="h-name">{name}</div>
-      <div className="h-card">{title}</div>
-      <div className="h-move">{info?.stripped ? <span className="badge strip">ability removed</span> : move}</div>
-      {info && shown && (
-        <div className="h-row">
-          <span className="battle-value">{info.value}</span>
-          {info.rolls.length > 0 && (
-            <span className="dice-row">
-              {info.rolls.map((r, i) => (
-                <span className={`die die-${r.die} landed`} key={i}>
-                  <DieFace die={r.die} value={r.value} />
-                  <DieLabel die={r.die} />
-                </span>
-              ))}
-            </span>
-          )}
-          {info.suitBonus !== 0 && <span className="badge suit">suit {info.suitBonus > 0 ? '+' : ''}{info.suitBonus}</span>}
-        </div>
       )}
     </div>
   );
