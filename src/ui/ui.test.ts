@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import chapters from '../assets/explainer/chapters.json';
+import captions from '../assets/explainer/captions.vtt?raw';
 import { ALL_RANKS } from '../engine/cards';
 import type { Card, GameEvent, Rank } from '../engine/types';
 import { ART } from '../flat/art';
@@ -70,5 +72,16 @@ describe('flat battles', () => {
       expect(p.y).toBeGreaterThanOrEqual(0);
     }
     expect(flight({ x: 500, y: 400 }, 800, -700, 768, 1024, 1).y).toBeGreaterThan(1024);
+  });
+});
+
+describe('explainer video', () => {
+  it('has a jump button for each part and captions that cover it', () => {
+    const cues = [...captions.matchAll(/(\d+):(\d+):([\d.]+) --> /g)].map((m) => +m[1] * 3600 + +m[2] * 60 + +m[3]);
+    expect(cues).toEqual([...cues].sort((a, b) => a - b));
+    chapters.forEach((c, i) => {
+      expect(c.at).toBeGreaterThanOrEqual(chapters[i - 1]?.at ?? 0);
+      expect(cues.some((t) => Math.abs(t - c.at) < 0.5), c.name).toBe(true);
+    });
   });
 });

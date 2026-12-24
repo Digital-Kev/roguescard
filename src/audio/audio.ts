@@ -20,6 +20,7 @@ let musicLevel = 0.6;
 let sfxLevel = 0.8;
 let muted = false;
 let duck = 0; // a battle is on
+let held = false; // the explainer video is playing
 let voiceDuck = 0; // the Jester is talking
 let voiceVol: Tone.Volume | null = null;
 
@@ -45,7 +46,7 @@ function db(v: number): number {
 
 function applyVolumes() {
   if (!musicVol || !sfxVol) return;
-  musicVol.volume.rampTo(muted ? -Infinity : db(musicLevel) - 2 - Math.max(duck, voiceDuck), 0.3);
+  musicVol.volume.rampTo(muted || held ? -Infinity : db(musicLevel) - 2 - Math.max(duck, voiceDuck), 0.3);
   sfxVol.volume.value = muted ? -Infinity : db(sfxLevel) + 2;
   if (voiceVol) voiceVol.volume.value = muted ? -Infinity : 3;
 }
@@ -179,6 +180,17 @@ function releaseAudio() {
 export function duckMusic(on: boolean) {
   duck = on ? 9 : 0;
   applyVolumes();
+}
+
+/** Silence the music while the explainer video plays; it carries on afterwards. */
+export function holdMusic(on: boolean) {
+  if (held === on) return;
+  held = on;
+  applyVolumes();
+}
+
+export function audioMuted(): boolean {
+  return muted;
 }
 
 // ------------------------------------------------------------ recorded voice

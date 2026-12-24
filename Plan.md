@@ -82,6 +82,11 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ The 4 throws its bowling ball overhead instead of charging
 - ☐ Check on a real older device
 
+## Phase 12 — Explainer video
+- ☑ Narrated video (4:04) at the top of Learn → How it works: a turn, war, all 17 cards, animations, themes, help and rules
+- ☑ Captions, and buttons that jump to each part; the music stays silent while it plays
+- ☐ Watch it on a real iPad
+
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
 - Online multiplayer (see Later).

@@ -5,7 +5,7 @@ A browser card game ("War" with special cards, dice and holograms) for 2–12 pl
 
 ## Stack
 - Vite + React 19 + TypeScript (strict; `verbatimModuleSyntax`, `erasableSyntaxOnly`: use `import type`, no `enum`)
-- Tone.js for music and sound effects, all generated in code (the only audio files are the Jester's tutorial lines)
+- Tone.js for music and sound effects, all generated in code (the only recordings are the Jester's tutorial lines and the explainer video)
 - Vitest for engine tests
 - No backend. Settings, stats and saved games live in `localStorage`.
 

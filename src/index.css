@@ -151,6 +151,13 @@ select, .names input { background: var(--ui-bg); color: var(--ui-ink); border: 2
 .tabs button { background: var(--ui-bg); color: var(--ui-ink); border: 2px solid var(--accent); border-radius: 10px 10px 0 0; padding: .5em 1em; cursor: pointer; }
 .tabs button.on { background: var(--accent); color: var(--on-accent, var(--bg)); font-weight: 700; }
 .learn-body { background: var(--ui-bg); border: 2px solid var(--accent); border-radius: 0 14px 14px 14px; padding: 18px 22px; }
+.explainer { max-width: 860px; margin: 0 auto 24px; }
+.explainer h2 { margin: 0 0 10px; color: var(--accent-ink, var(--accent)); font-family: var(--font-card); }
+.explainer video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #12122a; }
+.explainer-parts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.explainer-parts button { min-height: 44px; padding: .4em .9em; border-radius: 999px; border: 2px solid var(--accent); background: var(--ui-bg); color: var(--ui-ink); cursor: pointer; font: inherit; }
+.explainer-parts button.on { background: var(--accent); color: var(--on-accent, var(--bg)); font-weight: 700; }
+.explainer-parts span { opacity: .75; font-size: .85em; font-variant-numeric: tabular-nums; }
 .how { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .how-step { display: flex; gap: 12px; align-items: flex-start; }
 .how-step h3 { margin: 2px 0 4px; }

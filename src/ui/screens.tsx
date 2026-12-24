@@ -7,6 +7,7 @@ import { warmUp } from '../holo/engine';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
 import { BattleArena } from './HoloArena';
 import { CardView } from './CardView';
+import { Explainer } from './Explainer';
 import { Battles3dCtx, ThemeCtx } from './themeCtx';
 import { JesterHolo } from './JesterHolo';
 import logoUrl from '../assets/logo.svg';
@@ -274,6 +275,8 @@ function HowItWorks() {
     ['Win', 'First to the target score wins (100 / 200 / 300), or the most points when the cards run out.'],
   ];
   return (
+    <>
+    <Explainer />
     <div className="how">
       {steps.map(([t, d], i) => (
         <div key={t} className="how-step">
@@ -286,6 +289,7 @@ function HowItWorks() {
         <div><h3>Suit advantage</h3><p>{SUIT_SYMBOL.H} beats {SUIT_SYMBOL.S}, {SUIT_SYMBOL.S} beats {SUIT_SYMBOL.D}, {SUIT_SYMBOL.D} beats {SUIT_SYMBOL.C}, {SUIT_SYMBOL.C} beats {SUIT_SYMBOL.H}. Facing the suit you beat gives you +2 battle value.</p></div>
       </div>
     </div>
+    </>
   );
 }
 
