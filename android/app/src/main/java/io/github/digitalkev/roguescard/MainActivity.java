@@ -17,7 +17,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -157,13 +156,8 @@ public class MainActivity extends Activity {
             head.put("Content-Range", "bytes " + from + "-" + to + "/" + size);
         }
         head.put("Content-Length", String.valueOf(to - from + 1));
-        InputStream in = getAssets().open(path);
-        for (long left = from; left > 0; ) {
-            long n = in.skip(left);
-            if (n <= 0) break;
-            left -= n;
-        }
-        return new WebResourceResponse(type, null, part ? 206 : 200, part ? "Partial Content" : "OK", head, new Piece(in, to - from + 1));
+        // WebView itself skips to the start of the requested piece, so it gets the whole file
+        return new WebResourceResponse(type, null, part ? 206 : 200, part ? "Partial Content" : "OK", head, getAssets().open(path));
     }
 
     private static String type(String path) {
@@ -176,37 +170,6 @@ public class MainActivity extends Activity {
             case "mp3": return "audio/mpeg";
             case "mp4": return "video/mp4";
             default: return "application/json";
-        }
-    }
-
-    /** Stops after a number of bytes. */
-    private static class Piece extends InputStream {
-        private final InputStream in;
-        private long left;
-
-        Piece(InputStream in, long left) {
-            this.in = in;
-            this.left = left;
-        }
-
-        @Override
-        public int read() throws IOException {
-            if (left <= 0) return -1;
-            left--;
-            return in.read();
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            if (left <= 0) return -1;
-            int n = in.read(b, off, (int) Math.min(len, left));
-            if (n > 0) left -= n;
-            return n;
-        }
-
-        @Override
-        public void close() throws IOException {
-            in.close();
         }
     }
 

@@ -92,10 +92,15 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ 12 opponents with 5 personalities and comments after battles
 - ☑ Daily challenge with streak and calendar; 22 achievements; 10 card backs
 - ☑ Adventure: 8 tables and a boss; replay of the best battle
-- ☐ Online play with friends (needs a Cloudflare account)
-- ☐ Android app, then iPhone and iPad (needs a Mac)
+- ☑ Works without internet after the first visit (all but the explainer video)
+
+## Phase 14 — Online tables and apps
+- ☑ Online tables: room code, lobby, computer players, coming back after a lost connection, fair slaps (tested between two browsers on one computer)
+- ☐ Put the server on Cloudflare (needs an account; `server/README.md`), then switch on the online button
+- ☑ Android app builds and plays offline on a virtual Android 15 tablet (`android/README.md`)
+- ☐ Try it on a real Android device; store key, store page, privacy policy
+- ☐ iPhone and iPad app (needs a Mac)
 
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
-- Online multiplayer (see Later).
 - Sound is generated in code and was checked for errors, not tuned by ear; adjust presets in `src/audio/audio.ts` to taste.
