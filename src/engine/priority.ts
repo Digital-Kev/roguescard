@@ -42,7 +42,13 @@ export const PLAIN_IN_WAR: Rank[] = ['K', 'Q', 'J', '6'];
 /** Cards that strip the opponent's ability. */
 export const NULLIFIERS: Rank[] = ['7', '4', '00'];
 
-export function hasRoleAbility(card: Card, role: 'attack' | 'defense', isWar: boolean): boolean {
+/** House rules: a power that is switched off never fires, in any role. */
+export function powerOff(rank: Rank, off?: Rank[]): boolean {
+  return !!off?.includes(rank);
+}
+
+export function hasRoleAbility(card: Card, role: 'attack' | 'defense', isWar: boolean, off?: Rank[]): boolean {
+  if (powerOff(card.rank, off)) return false;
   if (isWar && PLAIN_IN_WAR.includes(card.rank)) return false;
   return ROLES[card.rank][role];
 }
@@ -55,9 +61,9 @@ export interface AbilityState {
 }
 
 /** Applies the nullify stage: both nullifiers → both stripped. */
-export function nullify(a: Card, d: Card, isWar: boolean): AbilityState {
-  const aRaw = hasRoleAbility(a, 'attack', isWar);
-  const dRaw = hasRoleAbility(d, 'defense', isWar);
+export function nullify(a: Card, d: Card, isWar: boolean, off?: Rank[]): AbilityState {
+  const aRaw = hasRoleAbility(a, 'attack', isWar, off);
+  const dRaw = hasRoleAbility(d, 'defense', isWar, off);
   const aNull = aRaw && NULLIFIERS.includes(a.rank);
   const dNull = dRaw && NULLIFIERS.includes(d.rank);
   const aStripped = aRaw && dNull;

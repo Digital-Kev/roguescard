@@ -1,8 +1,9 @@
 // Press-and-hold card info for touch screens (desktop gets the same text as a hover tooltip).
 // A card held still for HOLD_MS opens a panel with its stats; the next tap anywhere closes it.
-import { useEffect, useState, type PointerEvent as RPointerEvent } from 'react';
-import { CARD_INFO, cardName } from '../engine/cards';
+import { useContext, useEffect, useState, type PointerEvent as RPointerEvent } from 'react';
+import { CARD_INFO, cardName, printedValue } from '../engine/cards';
 import type { Card } from '../engine/types';
+import { PowersOffCtx } from './themeCtx';
 
 const HOLD_MS = 450;
 const MOVE_PX = 10;
@@ -62,6 +63,7 @@ const ROLE: Record<string, string> = { attack: 'Attack', defense: 'Defense', bot
 /** Mount once near the app root. */
 export function CardHoldInfo() {
   const [card, setCard] = useState<Card | null>(null);
+  const powersOff = useContext(PowersOffCtx);
   useEffect(() => {
     listener = setCard;
     return () => {
@@ -89,8 +91,14 @@ export function CardHoldInfo() {
         <p className="hold-info-move">
           <b>{info.move}</b> · {ROLE[info.role] ?? info.role}
         </p>
-        <p>{info.long}</p>
-        <p className="hold-info-tip">💡 {info.tip}</p>
+        {powersOff.includes(card.rank) ? (
+          <p>House rule: this power is off in this game. The card fights as a plain {printedValue(card.rank)}.</p>
+        ) : (
+          <>
+            <p>{info.long}</p>
+            <p className="hold-info-tip">💡 {info.tip}</p>
+          </>
+        )}
         <p className="hold-info-close">Tap anywhere to close</p>
       </div>
     </div>

@@ -5,7 +5,7 @@ import type { MusicPreset } from '../themes/themes';
 export type Sfx =
   | 'click' | 'error' | 'shuffle' | 'deal' | 'draw' | 'place' | 'flip' | 'play' | 'reveal' | 'dice' | 'clash'
   | 'win' | 'lose' | 'tie' | 'war' | 'void' | 'slap' | 'swing' | 'switch' | 'redirect' | 'score' | 'discard'
-  | 'rowShuffle' | 'reshuffle' | 'gameWin' | 'gameLose' | 'fullDefense'
+  | 'rowShuffle' | 'reshuffle' | 'gameWin' | 'gameLose' | 'achieve' | 'fullDefense'
   // hologram duel
   | 'rise' | 'whoosh' | 'tap' | 'parry' | 'dissolve' | 'bounce' | 'dieLand' | 'blast'
   // signature moves
@@ -508,6 +508,7 @@ function play(name: Sfx, t: number) {
     case 'score': arp(['E6', 'G6'], t, 0.06); break;
     case 'rowShuffle': for (let i = 0; i < 6; i++) tick(t + i * 0.05, 1200, 0.03); break;
     case 'gameWin': arp(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], t, 0.1, '8n'); K('C1', 1, t); break;
+    case 'achieve': arp(['G5', 'C6', 'E6', 'G6'], t, 0.07, '8n'); break;
     case 'gameLose': arp(['G4', 'Eb4', 'C4', 'G3'], t, 0.22, '4n'); break;
     // signature moves
     case 'm-JESTER': for (let i = 0; i < 5; i++) { pluck.triggerAttackRelease(['C5', 'E5', 'G5', 'B5', 'D6'][i], '32n', t + i * 0.09); tick(t + i * 0.09, 3500, 0.015); } break;

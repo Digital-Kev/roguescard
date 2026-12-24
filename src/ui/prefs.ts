@@ -1,6 +1,7 @@
 // Persistent preferences, stats and saved game (localStorage).
 import type { GameState, Settings } from '../engine/types';
 import { DEFAULT_SETTINGS } from '../engine/game';
+import { newMeta, NEW_PROGRESS, type GameMeta, type Mode, type Progress } from '../progress/store';
 import { DEFAULT_THEME } from '../themes/themes';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
@@ -22,6 +23,12 @@ export interface Prefs {
   seenTips: string[];
   /** The first-launch tutorial offer was answered. */
   tutorialOffered: boolean;
+  /** Larger text and card numbers. */
+  bigText: boolean;
+  /** A different colour for each suit. */
+  fourColours: boolean;
+  /** Computer players comment on the battles. */
+  chatter: boolean;
   /** Which set of defaults these prefs were saved under (2 = Watercolor Spade default). */
   defaultsV?: number;
 }
@@ -41,6 +48,9 @@ const ROOT = TEST_LABEL ? 'roguescard-test' : 'roguescard';
 const K_PREFS = `${ROOT}.prefs.v1`;
 const K_STATS = `${ROOT}.stats.v1`;
 const K_SAVE = `${ROOT}.save.v1`;
+const K_PROGRESS = `${ROOT}.progress.v1`;
+/** Each mode keeps its own unfinished game. The normal one stays where older versions saved it. */
+const saveKey = (m: Mode) => (m === 'normal' ? K_SAVE : `${K_SAVE}.${m}`);
 
 export const DEFAULT_PREFS: Prefs = {
   theme: DEFAULT_THEME,
@@ -55,6 +65,9 @@ export const DEFAULT_PREFS: Prefs = {
   // Reduced-motion users start on Instant; the Settings choice wins after that.
   speed: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'normal',
   battles3d: true,
+  bigText: false,
+  fourColours: false,
+  chatter: true,
   lastSettings: DEFAULT_SETTINGS,
 };
 
@@ -89,20 +102,38 @@ export const savePrefs = (p: Prefs) => write(K_PREFS, p);
 export const loadStats = () => read<Stats>(K_STATS, { played: 0, won: 0, bestScore: 0, wars: 0, slaps: 0 });
 export const saveStats = (s: Stats) => write(K_STATS, s);
 
-export function loadSave(): GameState | null {
+export interface SavedGame {
+  state: GameState;
+  meta: GameMeta;
+}
+
+/** Progress; the first time, wins and slaps carry over from the old statistics. */
+export function loadProgress(): Progress {
+  const old = loadStats();
+  return read<Progress>(K_PROGRESS, { ...NEW_PROGRESS, wins: old.won, slaps: old.slaps });
+}
+export const saveProgress = (p: Progress) => write(K_PROGRESS, p);
+
+export function loadSave(mode: Mode = 'normal'): SavedGame | null {
   try {
-    const raw = localStorage.getItem(K_SAVE);
+    const raw = localStorage.getItem(saveKey(mode));
     if (!raw) return null;
-    const s = JSON.parse(raw) as GameState;
-    return s.phase === 'over' ? null : s;
+    const state = JSON.parse(raw) as GameState;
+    if (state.phase === 'over') return null;
+    // games saved by older versions have no record beside them
+    return { state, meta: { ...read(`${saveKey(mode)}.meta`, newMeta()), mode } };
   } catch {
     return null;
   }
 }
-export const saveGame = (s: GameState) => write(K_SAVE, s);
-export function clearSave() {
+export function saveGame(s: GameState, meta: GameMeta) {
+  write(saveKey(meta.mode), s);
+  write(`${saveKey(meta.mode)}.meta`, meta);
+}
+export function clearSave(mode: Mode = 'normal') {
   try {
-    localStorage.removeItem(K_SAVE);
+    localStorage.removeItem(saveKey(mode));
+    localStorage.removeItem(`${saveKey(mode)}.meta`);
   } catch {
     /* nothing was saved */
   }

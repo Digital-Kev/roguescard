@@ -1,8 +1,10 @@
 // Computer players. Answers any pending decision with a legal action.
 import { printedValue } from './cards';
 import { kingSlots, redirectOptions, warSlots } from './game';
+import { powerOff } from './priority';
 import { nextFloat } from './rng';
-import type { Action, Card, Difficulty, GameState, Pending, Player } from './types';
+import { STYLES } from './styles';
+import type { Action, Card, Difficulty, GameState, Pending, Player, Rank } from './types';
 
 /** Local RNG for AI choices so AI "thinking" doesn't perturb game RNG ordering in odd ways. */
 function rand(s: GameState): number {
@@ -57,6 +59,12 @@ export function defenseScore(c: Card): number {
   }
 }
 
+/** The same judgements for a real player: powers that are off count as plain numbers, and a personality leans on its favourites. */
+const attackFor = (s: GameState, p: Player) => (c: Card) =>
+  (powerOff(c.rank, s.settings.off) ? printedValue(c.rank) : attackScore(c)) + (p.style ? STYLES[p.style].attack[c.rank] ?? 0 : 0);
+const defenseFor = (off: Rank[] | undefined, p: Player) => (c: Card) =>
+  (powerOff(c.rank, off) ? printedValue(c.rank) * 0.8 : defenseScore(c)) + (p.style ? STYLES[p.style].defend[c.rank] ?? 0 : 0);
+
 function bestFor(cards: Card[], score: (c: Card) => number, n: number, highest = true): Card[] {
   return cards
     .slice()
@@ -70,7 +78,9 @@ function chooseDefense(s: GameState, p: Player, n: number): string[] {
     return shuffled.slice(0, n).map((c) => c.id);
   }
   // keep strong attack specials in hand, put defensive cards down
-  const keepScore = (c: Card) => defenseScore(c) - (p.difficulty === 'hard' ? 0.5 * attackScore(c) : 0.25 * attackScore(c));
+  const atk = attackFor(s, p);
+  const def = defenseFor(s.settings.off, p);
+  const keepScore = (c: Card) => def(c) - (p.difficulty === 'hard' ? 0.5 * atk(c) : 0.25 * atk(c));
   return bestFor(p.hand, keepScore, n).map((c) => c.id);
 }
 
@@ -84,29 +94,45 @@ function randomSlot(s: GameState, p: Player, exclude: number[] = []): number {
   return pick(s, slots);
 }
 
+/** Who a personality goes after. */
+function styledTarget(s: GameState, p: Player, others: Player[]): Player {
+  const st = STYLES[p.style!];
+  if (rand(s) >= st.focus) return pick(s, others);
+  if (st.target === 'grudge') return others.find((o) => o.id === p.grudge) ?? pick(s, others);
+  if (st.target === 'weakest') return others.reduce((a, b) => (b.score < a.score ? b : a), others[0]);
+  return leaderTarget(s, p.id);
+}
+
+/** The zero to use for a guaranteed win, if that power is on. */
+const comboZero = (s: GameState, p: Player) => (powerOff('0', s.settings.off) ? undefined : p.hand.find((c) => c.rank === '0'));
+
 function chooseAttack(s: GameState, p: Player): Action {
   const d: Difficulty = p.difficulty;
   const others = s.players.filter((x) => x.id !== p.id && x.row.some(Boolean));
   let target: Player;
-  if (d === 'easy') target = pick(s, others);
+  if (p.style) target = styledTarget(s, p, others);
+  else if (d === 'easy') target = pick(s, others);
   else if (d === 'hard') target = leaderTarget(s, p.id);
   else target = rand(s) < 0.5 ? leaderTarget(s, p.id) : pick(s, others);
 
   const nonZero = p.hand.filter((c) => c.rank !== '0');
-  const zero = p.hand.find((c) => c.rank === '0');
+  const zero = comboZero(s, p);
+  const score = attackFor(s, p);
   let card: Card;
   let zeroId: string | undefined;
   if (d === 'easy' || nonZero.length === 0) {
     card = pick(s, p.hand);
   } else if (zero && (d === 'hard' || rand(s) < 0.6)) {
     // Zero to Hero: combo with the weakest card (guaranteed win)
-    card = bestFor(nonZero, attackScore, 1, false)[0];
+    card = bestFor(nonZero, score, 1, false)[0];
     zeroId = zero.id;
   } else {
-    card = bestFor(nonZero, attackScore, 1)[0];
+    const whim = p.style ? STYLES[p.style].whim : 0;
+    const luck = new Map(whim ? nonZero.map((c) => [c.id, rand(s) * whim]) : []);
+    card = bestFor(nonZero, (c) => score(c) + (luck.get(c.id) ?? 0), 1)[0];
   }
   let slot = randomSlot(s, target);
-  if (card.rank === 'K') {
+  if (card.rank === 'K' && !powerOff('K', s.settings.off)) {
     // prefer a middle slot so the swing has a neighbor
     const mids = [1, 2, 3].filter((i) => target.row[i]);
     if (mids.length) slot = pick(s, mids);
@@ -136,7 +162,8 @@ export function decide(s: GameState, pend: Pending): Action | null {
     }
     case 'redirectReplace': {
       const p = s.players[pend.playerId];
-      const better = p.hand.filter((c) => defenseScore(c) > 16);
+      const def = defenseFor(s.settings.off, p);
+      const better = p.hand.filter((c) => def(c) > 16);
       return { type: 'redirectReplace', playerId: p.id, cardId: p.difficulty === 'hard' && better.length ? better[0].id : null };
     }
     case 'slap': {
@@ -155,11 +182,12 @@ export function decide(s: GameState, pend: Pending): Action | null {
       const p = s.players[pend.playerId];
       const slots = warSlots(s);
       const nonZero = p.hand.filter((c) => c.rank !== '0');
-      const zero = p.hand.find((c) => c.rank === '0');
-      let card = p.difficulty === 'easy' || nonZero.length === 0 ? pick(s, p.hand) : bestFor(nonZero, attackScore, 1)[0];
+      const zero = comboZero(s, p);
+      const score = attackFor(s, p);
+      let card = p.difficulty === 'easy' || nonZero.length === 0 ? pick(s, p.hand) : bestFor(nonZero, score, 1)[0];
       let zeroId: string | undefined;
       if (zero && nonZero.length && p.difficulty !== 'easy') {
-        card = bestFor(nonZero, attackScore, 1, false)[0];
+        card = bestFor(nonZero, score, 1, false)[0];
         zeroId = zero.id;
       }
       return { type: 'warPlay', playerId: p.id, cardId: card.id, zeroId, slot: pick(s, slots) };
@@ -171,7 +199,9 @@ export function decide(s: GameState, pend: Pending): Action | null {
     case 'discardDown': {
       const p = s.players[pend.playerId];
       // discard cards that are weakest at both jobs
-      const worth = (c: Card) => Math.max(attackScore(c), defenseScore(c));
+      const atk = attackFor(s, p);
+      const def = defenseFor(s.settings.off, p);
+      const worth = (c: Card) => Math.max(atk(c), def(c));
       return { type: 'discardDown', playerId: p.id, cardIds: bestFor(p.hand, worth, pend.count, false).map((c) => c.id) };
     }
   }

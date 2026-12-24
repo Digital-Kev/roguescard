@@ -171,3 +171,7 @@ The Jester (a small live glass hologram juggling dice, drawn by the battle rende
 - Keyboard: 1–5 picks a hand card (then click a highlighted target), Esc opens the pause menu, Space (or A / L) slaps.
 - Instant speed skips the arena and shows a one‑line battle result instead.
 - Suits use both color and shape. Focus rings are visible. Holograms never flash more than 3 times per second.
+- **Large text** scales the interface by 18% and enlarges the card corners. **Four suit colours**: red hearts, black (white on dark cards) spades, blue diamonds, green clubs; a test checks every theme for a contrast of at least 4.5.
+
+## 7. Card backs
+Unlocked backs are CSS only (`[data-back]` in `index.css`). They show on the table and in flat battles in every theme; the gallery, the guides and 3D battles keep the theme's own back.

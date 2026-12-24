@@ -1,8 +1,8 @@
 // Resolves a single clash between an attacking card and a defending card.
 import { printedValue, SUIT_BEATS, SUIT_BONUS } from './cards';
-import { nullify, PRIORITY, type AbilityState, type Stage } from './priority';
+import { nullify, powerOff, PRIORITY, type AbilityState, type Stage } from './priority';
 import { roll } from './rng';
-import type { Card, ClashResult, ClashSide, GameState, Roll } from './types';
+import type { Card, Rank, ClashResult, ClashSide, GameState, Roll } from './types';
 
 export interface PreCheck {
   stage: Stage;
@@ -16,6 +16,8 @@ export interface ClashCtx {
   zeroCard: Card | null;
   redirectAllowed: boolean;
   slapAllowed: boolean;
+  /** House rules: powers that are switched off. */
+  off?: Rank[];
 }
 
 /** Walks the PRIORITY table and returns the first stage that decides the battle. */
@@ -27,10 +29,10 @@ export function preCheck(a: Card, d: Card, ctx: ClashCtx): PreCheck {
         if (ctx.zeroCard) return { stage, abilities };
         break;
       case 'nineLives':
-        if (d.rank === '9') return { stage, abilities };
+        if (d.rank === '9' && !powerOff('9', ctx.off)) return { stage, abilities };
         break;
       case 'nullify':
-        abilities = nullify(a, d, ctx.isWar);
+        abilities = nullify(a, d, ctx.isWar, ctx.off);
         break;
       case 'tenWins': {
         const at = abilities.aActive && a.rank === '10';

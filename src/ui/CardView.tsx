@@ -1,7 +1,7 @@
 import { useContext, type CSSProperties, type MouseEventHandler } from 'react';
-import { CARD_INFO, SUIT_SYMBOL } from '../engine/cards';
+import { CARD_INFO, printedValue, SUIT_SYMBOL } from '../engine/cards';
 import type { Card } from '../engine/types';
-import { ThemeCtx } from './themeCtx';
+import { PowersOffCtx, ThemeCtx } from './themeCtx';
 import { consumeHoldClick, holdHandlers } from './cardHold';
 
 const DEFAULT_GLYPHS = { K: '♚', Q: '♛', J: '♞', JESTER: '★', A: '', '00': '◎◎', '0': '◯' } as const;
@@ -27,16 +27,19 @@ interface Props {
 function suitColor(card: Card): string {
   // unsuited specials (Jester, 00): theme accent, or a deeper shade on light card stock
   if (!card.suit) return 'var(--special-ink, var(--accent))';
-  return card.suit === 'H' || card.suit === 'D' ? 'var(--suit-red)' : 'var(--suit-black)';
+  // --suit-H and friends are only set with four suit colours on
+  return `var(--suit-${card.suit}, var(${card.suit === 'H' || card.suit === 'D' ? '--suit-red' : '--suit-black'}))`;
 }
 
 export function CardView({ card, faceUp, size = 'md', selected, targetable, dim, peek, cid, onClick, className = '', style, title }: Props) {
   const theme = useContext(ThemeCtx);
+  const powersOff = useContext(PowersOffCtx);
   const cls = ['card', `card-${size}`, faceUp && card ? 'face' : 'back', selected && 'selected', targetable && 'targetable', dim && 'dim', peek && 'peek', onClick && 'clickable', className]
     .filter(Boolean)
     .join(' ');
   if (!card) return <div className={`card card-${size} empty ${className}`} style={style} data-t={theme.id} />;
   const info = CARD_INFO[card.rank];
+  const off = powersOff.includes(card.rank);
   const showFace = faceUp || peek;
   return (
     <div
@@ -50,12 +53,12 @@ export function CardView({ card, faceUp, size = 'md', selected, targetable, dim,
         onClick?.(e);
       }}
       style={style}
-      title={title ?? (faceUp || peek ? `${info.name} — ${info.short}` : 'Face-down card')}
+      title={title ?? (faceUp || peek ? off ? `${info.name} — power off in this game: it fights as a plain ${printedValue(card.rank)}` : `${info.name} — ${info.short}` : 'Face-down card')}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && onClick(e as never) : undefined}
     >
-      {showFace ? <Face card={card} glyphs={{ ...DEFAULT_GLYPHS, ...theme.glyphs }} /> : <div className="card-back-art" />}
+      {showFace ? <Face card={card} off={off} glyphs={{ ...DEFAULT_GLYPHS, ...theme.glyphs }} /> : <div className="card-back-art" />}
       {peek && !faceUp && <div className="peek-badge">face down</div>}
     </div>
   );
@@ -80,7 +83,7 @@ const PIPS: Record<string, [number, number][]> = {
 // U+FE0E asks for the plain text glyph, so iOS never swaps suits for emoji.
 const TEXT = '︎';
 
-function Face({ card, glyphs }: { card: Card; glyphs: Record<string, string> }) {
+function Face({ card, glyphs, off }: { card: Card; off: boolean; glyphs: Record<string, string> }) {
   const info = CARD_INFO[card.rank];
   const sym = card.suit ? SUIT_SYMBOL[card.suit] + TEXT : '';
   const color = suitColor(card);
@@ -127,7 +130,7 @@ function Face({ card, glyphs }: { card: Card; glyphs: Record<string, string> }) 
         <span className="st">{sym}</span>
       </div>
       {middle}
-      <div className={`ability ${isLongName(info.name) ? 'long' : ''}`}>
+      <div className={`ability ${off ? 'off' : ''} ${isLongName(info.name) ? 'long' : ''}`}>
         {/* non-breaking hyphen: "Double-O" never splits across lines */}
         <span>{info.name.replace(/-/g, '\u2011')}</span>
       </div>

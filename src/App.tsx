@@ -1,17 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import { initAudio, onAudioState, audioRunning, resumeAudio, setMusic, setVolumes } from './audio/audio';
 import { createGame } from './engine/game';
-import type { GameEvent, GameState, Settings } from './engine/types';
+import { botsFor } from './progress/cast';
+import { dailyFor, dayKey } from './progress/daily';
+import { STAGES, stageSettings } from './progress/adventure';
+import { backUnlocked } from './progress/achievements';
+import { newMeta, type GameMeta, type Mode, type Progress } from './progress/store';
+import type { GameEvent, GameState, Rank, Settings } from './engine/types';
 import { THEME_BY_ID, THEMES, themeStyle } from './themes/themes';
-import { Battles3dCtx, ThemeCtx } from './ui/themeCtx';
+import { Battles3dCtx, PowersOffCtx, ThemeCtx } from './ui/themeCtx';
 import { GameScreen } from './ui/GameScreen';
-import { loadPrefs, loadSave, loadStats, saveGame, savePrefs, saveStats, type Prefs, type Stats } from './ui/prefs';
+import { clearSave, loadPrefs, loadProgress, loadSave, loadStats, saveGame, savePrefs, saveProgress, saveStats, type Prefs, type SavedGame, type Stats } from './ui/prefs';
 import { CardHoldInfo } from './ui/cardHold';
 import { primeSpeech } from './ui/Coach';
 import { tutorialSettings } from './tutorial/script';
+import { Adventure, Daily, Trophies } from './ui/progressScreens';
+import { fourColourVars } from './ui/suitColours';
 import { Gallery, Learn, MainMenu, NewGame, SettingsPanel } from './ui/screens';
 
-type Screen = 'menu' | 'new' | 'game' | 'learn' | 'gallery';
+const NO_RANKS: Rank[] = [];
+const newSeed = () => (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+
+/** About five minutes: two opponents, first to 75, and the winner scores both cards. */
+const QUICK: Partial<Settings> = { playerCount: 3, humanCount: 1, target: 75, countMode: 'all', off: [] };
+
+type Screen = 'daily' | 'adventure' | 'trophies' | 'menu' | 'new' | 'game' | 'learn' | 'gallery';
 
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -19,16 +32,27 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [learnOverlay, setLearnOverlay] = useState(false);
-  const [game, setGame] = useState<{ state: GameState; events: GameEvent[]; key: number; tutorial?: boolean } | null>(null);
-  const [save, setSave] = useState<GameState | null>(loadSave);
-  const theme = THEME_BY_ID[prefs.theme] ?? THEMES[0];
+  const [game, setGame] = useState<{ state: GameState; events: GameEvent[]; key: number; tutorial?: boolean; meta?: GameMeta } | null>(null);
+  const [save, setSave] = useState<SavedGame | null>(() => loadSave());
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const stage = screen === 'game' && game?.meta?.mode === 'adventure' ? STAGES[game.meta.stage ?? 0] : null;
+  const theme = THEME_BY_ID[stage?.theme ?? prefs.theme] ?? THEMES[0]; // adventure tables bring their own look
+  const back = progress.back && backUnlocked(progress.back, progress) ? progress.back : undefined;
 
   // theme → document
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme.id;
     for (const [k, v] of Object.entries(themeStyle(theme))) root.style.setProperty(k, v);
-  }, [theme]);
+    for (const [k, v] of Object.entries(fourColourVars(theme, prefs.fourColours))) root.style.setProperty(k, v);
+    root.classList.toggle('big-text', prefs.bigText);
+    root.classList.toggle('four-colours', prefs.fourColours);
+  }, [theme, prefs.fourColours, prefs.bigText]);
+
+  const onProgress = useCallback((p: Progress) => {
+    saveProgress(p);
+    setProgress(p);
+  }, []);
 
   useEffect(() => {
     savePrefs(prefs);
@@ -65,28 +89,49 @@ export default function App() {
 
   const start = (s: Settings) => {
     setPrefs((p) => ({ ...p, lastSettings: s }));
-    const g = createGame(s);
-    saveGame(g.state);
-    setGame({ state: g.state, events: g.events, key: Date.now() });
+    launch({ ...s, bots: botsFor(s.playerCount - s.humanCount, s.difficulty) });
+  };
+  /** Deals a game and opens it. `settings` are kept inside the game only, never as the New game defaults. */
+  const launch = (settings: Settings, meta = newMeta()) => {
+    const g = createGame(settings);
+    saveGame(g.state, meta);
+    setGame({ state: g.state, events: g.events, key: Date.now(), meta });
+    setScreen('game');
+  };
+  const quick = () => launch({ ...prefs.lastSettings, ...QUICK, humanNames: undefined, valueMode: 'true', lossRule: 'keep', defenderScores: false, bots: botsFor(2, prefs.lastSettings.difficulty), seed: newSeed() });
+  const playDaily = (date: string) => {
+    const d = dailyFor(date);
+    launch(d.settings, newMeta({ mode: 'daily', date, goal: d.goal.id }));
+  };
+  const playStage = (i: number, help = false) => launch(stageSettings(i, newSeed(), help), newMeta({ mode: 'adventure', stage: i, help }));
+
+  const resume = (saved: SavedGame | null) => {
+    if (!saved) return;
+    setGame({ state: saved.state, events: [], key: Date.now(), meta: saved.meta });
     setScreen('game');
   };
 
-  const resume = () => {
-    if (!save) return;
-    setGame({ state: save, events: [], key: Date.now() });
-    setScreen('game');
+  /** Today's unfinished challenge; one from an earlier day is thrown away. */
+  const todaysSave = () => {
+    const s = loadSave('daily');
+    if (s && s.meta.date !== dayKey()) clearSave('daily');
+    return s && s.meta.date === dayKey() ? s : null;
   };
 
   return (
     <ThemeCtx.Provider value={theme}>
     <Battles3dCtx.Provider value={prefs.battles3d}>
-      <div className="app" data-theme={theme.id}>
+    <PowersOffCtx.Provider value={(screen === 'game' && game?.state.settings.off) || NO_RANKS}>
+      <div className="app" data-back={back} data-theme={theme.id}>
         <div className="table-bg" />
         {screen === 'menu' && (
-          <MainMenu canResume={!!save} stats={stats} onResume={resume} onTutorial={startTutorial}
+          <MainMenu canResume={!!save} stats={stats} onResume={() => resume(save)} onQuick={quick} progress={progress} onOpen={setScreen} onTutorial={startTutorial}
             offerTutorial={!prefs.tutorialOffered} onSkipOffer={skipTutorialOffer} onNew={() => setScreen('new')} onLearn={() => setScreen('learn')} onGallery={() => setScreen('gallery')} onSettings={() => setSettingsOpen(true)} />
         )}
         {screen === 'new' && <NewGame initial={prefs.lastSettings} onStart={start} onBack={() => setScreen('menu')} />}
+        {screen === 'daily' && <Daily progress={progress} saved={todaysSave()} onPlay={playDaily} onResume={() => resume(todaysSave())} onBack={() => setScreen('menu')} />}
+        {screen === 'adventure' && <Adventure progress={progress} saved={loadSave('adventure')} onPlay={playStage} onResume={() => resume(loadSave('adventure'))} onBack={() => setScreen('menu')} />}
+        {screen === 'trophies' && <Trophies progress={progress} onPick={(id) => onProgress({ ...progress, back: id })} onBack={() => setScreen('menu')} />}
         {screen === 'learn' && <Learn onBack={() => setScreen('menu')} />}
         {screen === 'gallery' && <Gallery current={theme.id} onPick={(id) => setPrefs((p) => ({ ...p, theme: id }))} onBack={() => setScreen('menu')} />}
         {screen === 'game' && game && (
@@ -98,6 +143,16 @@ export default function App() {
             theme={theme}
             onStats={onStats}
             onPrefs={setPrefs}
+            initialMeta={game.meta}
+            progress={progress}
+            onProgress={onProgress}
+            onOver={(c, m) => {
+              setSave(loadSave());
+              if (c === 'map') setScreen('adventure');
+              else if (m.mode === 'adventure') playStage((m.stage ?? 0) + (c === 'next' ? 1 : 0), c === 'again' && m.help);
+              else if (m.mode === 'daily') playDaily(dayKey());
+              else launch({ ...game.state.settings, seed: newSeed() });
+            }}
             tutorial={game.tutorial}
             paused={settingsOpen || learnOverlay}
             onTutorialChoice={(c) => {
@@ -111,7 +166,8 @@ export default function App() {
             onOpenLearn={() => setLearnOverlay(true)}
             onExit={() => {
               setSave(loadSave());
-              setScreen('menu');
+              const m: Mode = game.meta?.mode ?? 'normal';
+              setScreen(m === 'normal' ? 'menu' : m);
             }}
           />
         )}
@@ -130,6 +186,7 @@ export default function App() {
         {settingsOpen && <SettingsPanel prefs={prefs} onChange={setPrefs} onClose={() => setSettingsOpen(false)} />}
         <CardHoldInfo />
       </div>
+    </PowersOffCtx.Provider>
     </Battles3dCtx.Provider>
     </ThemeCtx.Provider>
   );

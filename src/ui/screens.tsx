@@ -2,6 +2,11 @@ import { useContext, useEffect, useState } from 'react';
 import { sfx, testSound, unmute } from '../audio/audio';
 import { ALL_RANKS, CARD_INFO, decksFor, SUIT_SYMBOL } from '../engine/cards';
 import type { Card, Rank, Settings } from '../engine/types';
+import { STAGES } from '../progress/adventure';
+import { ACHIEVEMENTS } from '../progress/achievements';
+import { botsFor, castMember, STYLE_NAME } from '../progress/cast';
+import { dayKey } from '../progress/daily';
+import { liveStreak, type Progress } from '../progress/store';
 import { warmFlat } from '../flat/screen';
 import { warmUp } from '../holo/engine';
 import { THEMES, themeStyle, type ThemeSpec } from '../themes/themes';
@@ -15,10 +20,13 @@ import { demoScript, DEMO_NAMES } from './demo';
 import { TEST_LABEL, type Prefs, type Speed, type Stats } from './prefs';
 
 // ------------------------------------------------------------------ Main menu
-export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings, onTutorial, offerTutorial, onSkipOffer }: {
+export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings, onTutorial, offerTutorial, onSkipOffer, onQuick, onOpen, progress }: {
   canResume: boolean; stats: Stats; onResume: () => void; onNew: () => void; onLearn: () => void; onGallery: () => void; onSettings: () => void;
   onTutorial: () => void; offerTutorial: boolean; onSkipOffer: () => void;
+  onQuick: () => void; onOpen: (s: 'daily' | 'adventure' | 'trophies') => void; progress: Progress;
 }) {
+  const today = dayKey();
+  const streak = liveStreak(progress, today);
   const fan: Card[] = [
     { id: 'm1', rank: 'JESTER', suit: null }, { id: 'm2', rank: 'A', suit: 'S' }, { id: 'm3', rank: 'K', suit: 'H' },
     { id: 'm4', rank: '10', suit: 'D' }, { id: 'm5', rank: '00', suit: null },
@@ -37,6 +45,12 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       <div className="menu-buttons">
         {canResume && <button className="btn primary big" onClick={onResume}>Continue game</button>}
         <button className={`btn ${canResume ? '' : 'primary'} big`} onClick={onNew}>New game</button>
+        <div className="menu-grid">
+          <button className="btn tile" onClick={onQuick}><b>⚡ Quick game</b><small>About 5 minutes</small></button>
+          <button className="btn tile" onClick={() => onOpen('daily')}><b>📅 Daily challenge</b><small>{progress.days[today] ? `Done today ★${streak > 1 ? ` · ${streak} in a row` : ''}` : streak > 0 ? `Keep your streak of ${streak}` : 'One deal, one goal'}</small></button>
+          <button className="btn tile" onClick={() => onOpen('adventure')}><b>🗺️ Adventure</b><small>{progress.stage >= STAGES.length ? 'Finished! Play again' : `Opponent ${progress.stage + 1} of ${STAGES.length}`}</small></button>
+          <button className="btn tile" onClick={() => onOpen('trophies')}><b>🏅 Achievements</b><small>{ACHIEVEMENTS.filter((a) => progress.got[a.id]).length} of {ACHIEVEMENTS.length} · card backs</small></button>
+        </div>
         <button className="btn big" onClick={onTutorial}>★ Tutorial: learn by playing</button>
         <button className="btn big" onClick={onLearn}>How to play · Rules · Cards · FAQ</button>
         <button className="btn big" onClick={onGallery}>Theme gallery (21 designs)</button>
@@ -73,6 +87,9 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
     });
   };
   const decks = decksFor(s.playerCount);
+  const off = s.off ?? [];
+  const [powersOpen, setPowersOpen] = useState(off.length > 0);
+  const foes = botsFor(s.playerCount - s.humanCount);
   return (
     <div className="screen form-screen">
       <h1>New game</h1>
@@ -94,11 +111,30 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
             </div>
           </Field>
         )}
+        {foes.length > 0 && (
+          <Field group label="Your opponents">
+            <div className="foes">{foes.map((f) => <span key={f.name} title={castMember(f.name)?.blurb}><b>{f.name}</b> {STYLE_NAME[f.style]}</span>)}</div>
+          </Field>
+        )}
         <Field group label="Computer difficulty">
           <Seg value={s.difficulty} options={[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]} onChange={(v) => set('difficulty', v)} />
         </Field>
         <Field group label="Win condition">
-          <Seg value={String(s.target)} options={[['100', '100 pts'], ['200', '200 pts'], ['300', '300 pts'], ['deck', 'Until cards are gone']]} onChange={(v) => set('target', v === 'deck' ? 'deck' : (Number(v) as 100))} />
+          <Seg value={String(s.target)} options={[['50', '50 pts'], ['100', '100 pts'], ['200', '200 pts'], ['300', '300 pts'], ['deck', 'Until cards are gone']]} onChange={(v) => set('target', v === 'deck' ? 'deck' : (Number(v) as 100))} />
+        </Field>
+        <Field group label="Card powers" hint={off.length ? 'House rules: cards that are off fight as plain numbers' : 'All special powers are on'}>
+          <Seg value={!off.length ? 'all' : sameRanks(off, SIMPLE_OFF) ? 'simple' : 'own'} options={[['all', 'All on'], ['simple', 'Simple (younger players)'], ['own', 'Choose…']]}
+            onChange={(v) => { if (v !== 'own') set('off', v === 'simple' ? SIMPLE_OFF : []); setPowersOpen(v === 'own'); }} />
+          {powersOpen && (
+            <div className="powers">
+              {ALL_RANKS.map((r) => (
+                <button type="button" key={r} role="switch" aria-checked={!off.includes(r)} className={off.includes(r) ? '' : 'on'} title={CARD_INFO[r].short}
+                  onClick={() => set('off', off.includes(r) ? off.filter((x) => x !== r) : [...off, r])}>
+                  <b>{r === 'JESTER' ? '★' : r}</b> {CARD_INFO[r].name}
+                </button>
+              ))}
+            </div>
+          )}
         </Field>
         <Field group label="Card values" hint={s.valueMode === 'true' ? 'Points = printed value (A 14, Jester 15)' : '0–9 score 5 · 10 and up score 10'}>
           <Seg value={s.valueMode} options={[['true', 'True value'], ['fives', 'Multiples of 5']]} onChange={(v) => set('valueMode', v)} />
@@ -120,6 +156,10 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
     </div>
   );
 }
+
+/** Fewer surprises for younger players: big numbers, dice and the 9 and 10 stay. */
+const SIMPLE_OFF: Rank[] = ['Q', 'J', '7', '6', '5', '4', '3', '0', '00'];
+const sameRanks = (a: Rank[], b: Rank[]) => a.length === b.length && a.every((r) => b.includes(r));
 
 /** `group`: several buttons or inputs. A <label> there would pass a tap on the text to the first one. */
 function Field({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: React.ReactNode }) {
@@ -173,6 +213,15 @@ export function SettingsPanel({ prefs, onChange, onClose }: { prefs: Prefs; onCh
         </Field>
         <Field group label="Battle animations" hint="Flat cards turns off all 3D: the cards themselves fight. Best for older or slower devices.">
           <Seg value={prefs.battles3d ? '3d' : 'flat'} options={[['3d', '3D holograms'], ['flat', 'Flat cards (no 3D)']]} onChange={(v) => set('battles3d', v === '3d')} />
+        </Field>
+        <Field group label="Text size" hint="Larger words, scores and card numbers">
+          <Seg value={prefs.bigText ? 'big' : 'normal'} options={[['normal', 'Normal'], ['big', 'Large']]} onChange={(v) => set('bigText', v === 'big')} />
+        </Field>
+        <Field group label="Suit colours" hint="Four colours: hearts red, spades black or white, diamonds blue, clubs green">
+          <Seg value={prefs.fourColours ? 'four' : 'two'} options={[['two', 'Two (classic)'], ['four', 'Four']]} onChange={(v) => set('fourColours', v === 'four')} />
+        </Field>
+        <Field group label="Opponents' comments" hint="Computer players say something after a battle">
+          <Seg value={prefs.chatter ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => set('chatter', v === 'on')} />
         </Field>
         <Field label="Theme">
           <select value={prefs.theme} onChange={(e) => set('theme', e.target.value)}>
@@ -272,7 +321,7 @@ function HowItWorks() {
     ['Score', "Win and you score the defender's card. Lose and your card is discarded."],
     ['Tie → War', 'Play another hand card against another face-down card. The winner of the war takes every card in it.'],
     ['Refill', 'Attacker and defender draw back to 5 in hand and 5 face down. Then the next player attacks.'],
-    ['Win', 'First to the target score wins (100 / 200 / 300), or the most points when the cards run out.'],
+    ['Win', 'First to the target score wins (50 / 100 / 200 / 300), or the most points when the cards run out.'],
   ];
   return (
     <>

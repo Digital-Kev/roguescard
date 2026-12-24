@@ -132,7 +132,8 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Players | 2–12 | 4 |
 | Humans (pass‑and‑play) | 1–players | 1 |
 | Computer difficulty | Easy / Normal / Hard | Normal |
-| Win condition | 100 / 200 / 300 points / Until cards are gone | 100 |
+| Card powers | All on / Simple / choose each card (§8.1) | All on |
+| Win condition | 50 / 100 / 200 / 300 points / Until cards are gone | 100 |
 | Value mode | True / Fives | True |
 | Count mode | Opponent only / All cards | Opponent only |
 | Attack‑loss rule | Keep (flip back, shuffle row) / Discard | Keep |
@@ -140,7 +141,27 @@ Points are recorded on the scoreboard; the captured cards go to the discard pile
 | Animation speed | Slow / Normal / Fast / Instant | Normal |
 | Battle animations | 3D holograms / Flat cards (no 3D) | 3D holograms |
 | Music / effects volume | 0–100 | 60 / 80 |
+| Text size | Normal / Large | Normal |
+| Suit colours | Two / Four | Two |
+| Opponents' comments | On / Off | On |
 | Theme | 21 themes | Watercolor Spade (the old default, Classic Casino, is kept as "Classic Casino (Original)") |
+
+### 8.1 House rules
+- Any card's power can be switched off (`settings.off`). The card then fights as its printed number in every role: no dice, no swing, no swap, no slap, no flip, no combo.
+- *Simple* turns off Q, J, 7, 6, 5, 4, 3, 0 and 00.
+
+### 8.2 Computer personalities
+- Each computer player has a style (Bold, Sneaky, Careful, Wild or Holds grudges): small weights in `src/engine/styles.ts` on top of the normal judgement of cards and targets. Difficulty still decides how strong they are.
+- Games made without styles (the tutorial, older saves) play exactly as before.
+
+### 8.3 Ways to play
+| Mode | Rules |
+|---|---|
+| Quick game | 3 players, first to 75, *All cards* (about 22 turns) |
+| Daily challenge | One deal and one goal per calendar day, the same for everyone: 3 players, first to 100, *All cards*. The deal is one where the computer proved the goal can be reached. Unlimited tries. Reaching the goal completes the day; winning too makes it a gold day |
+| Adventure | 8 opponents, each with a theme and a table rule; the last is the boss. After 3 losses an easier version is offered |
+
+Achievements (22) and the 10 card backs they unlock are earned in games with one human player, never in the tutorial. They are listed in `src/progress/achievements.ts`. Each mode keeps its own unfinished game.
 
 ## 9. End of game
 - **Points mode**: as soon as a player's score reaches the target, they win.

@@ -2,7 +2,7 @@
 import { buildDecks, cardName, decksFor, pointValue, printedValue } from './cards';
 import { youText } from './text';
 import { preCheck, resolveClash, type ClashCtx } from './battle';
-import { nullify } from './priority';
+import { nullify, powerOff } from './priority';
 import { shuffle } from './rng';
 import type {
   Action, BattleContext, Card, ClashResult, GameEvent, GameState, Pending, Player, Settings, SlapSetup,
@@ -56,16 +56,18 @@ export function createGame(settings: Settings): { state: GameState; events: Game
   };
   for (let i = 0; i < n; i++) {
     const isHuman = i < humans;
+    const bot = isHuman ? undefined : settings.bots?.[i - humans];
     const p: Player = {
       id: i,
-      name: isHuman ? settings.humanNames?.[i] || (humans > 1 ? `Player ${i + 1}` : 'You') : AI_NAMES[(i - humans) % AI_NAMES.length],
+      name: isHuman ? settings.humanNames?.[i] || (humans > 1 ? `Player ${i + 1}` : 'You') : bot?.name ?? AI_NAMES[(i - humans) % AI_NAMES.length],
       isHuman,
-      difficulty: settings.difficulty,
+      difficulty: bot?.difficulty ?? settings.difficulty,
       hand: [],
       row: [null, null, null, null, null],
-      score: 0,
+      score: bot?.headStart ?? 0,
       ready: false,
     };
+    if (bot) p.style = bot.style;
     s.players.push(p);
   }
   const events: Ev = [];
@@ -258,10 +260,10 @@ function doSetup(s: GameState, ev: Ev, playerId: number, ids: string[]) {
   }
 }
 
-function newBattle(attackerId: number, defenderId: number, slot: number, card: Card, zero: Card | null): BattleContext {
+function newBattle(s: GameState, attackerId: number, defenderId: number, slot: number, card: Card, zero: Card | null): BattleContext {
   return {
     attackerId, defenderId, slot, attackCard: card, zeroCard: zero, pot: [], revealed: [], isWar: false,
-    king: card.rank === 'K' ? 'available' : 'none', kingOrigin: slot, redirectUsed: false, queenSwitch: null,
+    king: card.rank === 'K' && !powerOff('K', s.settings.off) ? 'available' : 'none', kingOrigin: slot, redirectUsed: false, queenSwitch: null,
     slap: null, redirectFrom: null, extraDraw: 0,
   };
 }
@@ -274,13 +276,15 @@ function doAttack(s: GameState, ev: Ev, a: Extract<Action, { type: 'attack' }>) 
   if (!target || target.id === p.id) fail('Pick another player');
   if (!target.row[a.slot]) fail('Empty slot');
   if (a.zeroId && a.zeroId === a.cardId) fail('Zero combo needs two different cards');
+  if (a.zeroId && powerOff('0', s.settings.off)) fail('Zero to Hero is switched off in this game');
   const card = takeFromHand(p, a.cardId);
   let zero: Card | null = null;
   if (a.zeroId) {
     zero = takeFromHand(p, a.zeroId);
     if (zero.rank !== '0') fail('Combo card must be a 0');
   }
-  const b = newBattle(p.id, target.id, a.slot, card, zero);
+  const b = newBattle(s, p.id, target.id, a.slot, card, zero);
+  if (target.style) target.grudge = p.id;
   b.pot.push({ card, owner: p.id, from: 'hand' });
   if (zero) b.pot.push({ card: zero, owner: p.id, from: 'hand' });
   s.battle = b;
@@ -300,6 +304,7 @@ function engage(s: GameState, ev: Ev) {
     zeroCard: b.zeroCard,
     redirectAllowed: !b.isWar && !b.redirectUsed,
     slapAllowed: !b.isWar && s.draw.length >= 2, // the King's second swing is a full battle, so a Jack there slaps too
+    off: s.settings.off,
   };
   const pre = preCheck(b.attackCard, d, ctx);
   if (pre.stage === 'redirect' && redirectOptions(s).length > 0) {
@@ -341,7 +346,7 @@ function doSlapResult(s: GameState, ev: Ev, winnerId: number, falseSlap: boolean
   ev.push({ type: 'shuffle', count: s.draw.length });
   const d = s.players[b.defenderId].row[b.slot]!;
   // the Jack may be on either side; the other card keeps its own ability state (Queen switch, King swing)
-  const ab = nullify(b.attackCard, d, b.isWar);
+  const ab = nullify(b.attackCard, d, b.isWar, s.settings.off);
   const mk = (card: Card, ability: boolean, stripped: boolean) => ({ card, base: printedValue(card.rank), value: printedValue(card.rank), rolls: [], ability, stripped, suitBonus: 0 });
   const res: ClashResult = {
     attacker: mk(b.attackCard, ab.aActive, ab.aStripped),
@@ -413,6 +418,7 @@ function doWarPlay(s: GameState, ev: Ev, a: Extract<Action, { type: 'warPlay' }>
   if (a.playerId !== b.attackerId) fail('Not your war');
   if (!warSlots(s).includes(a.slot)) fail('Invalid war target');
   if (a.zeroId && a.zeroId === a.cardId) fail('Zero combo needs two different cards');
+  if (a.zeroId && powerOff('0', s.settings.off)) fail('Zero to Hero is switched off in this game');
   const p = s.players[a.playerId];
   const card = takeFromHand(p, a.cardId);
   let zero: Card | null = null;

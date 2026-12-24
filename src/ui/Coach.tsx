@@ -295,7 +295,7 @@ export function TutorialFinish({ onChoose }: { onChoose: (c: FinishChoice) => vo
 const TAUGHT: Rank[] = ['JESTER', '10', 'J'];
 
 /** Ranks in these events that the player has not had a tip for yet. A flip has no clash: its attacker is passed in. */
-export function newTipRanks(events: GameEvent[], seen: string[], viewer: number, attackerId?: number): Rank[] {
+export function newTipRanks(events: GameEvent[], seen: string[], viewer: number, attackerId?: number, off: Rank[] = []): Rank[] {
   const out: Rank[] = [];
   for (const e of events) {
     if (e.type === 'redirect' && [e.fromId, e.toId, attackerId].includes(viewer) && !seen.includes('6') && !out.includes('6')) out.push('6');
@@ -305,7 +305,7 @@ export function newTipRanks(events: GameEvent[], seen: string[], viewer: number,
       if (c && c.rank !== '6' && !TAUGHT.includes(c.rank) && !seen.includes(c.rank) && !out.includes(c.rank)) out.push(c.rank);
     }
   }
-  return out;
+  return out.filter((r) => !off.includes(r));
 }
 
 export function JesterTip({ rank, onClose }: { rank: Rank; onClose: () => void }) {

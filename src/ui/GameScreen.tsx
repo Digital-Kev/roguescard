@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { youText } from '../engine/text';
 import { sfx, setMusic } from '../audio/audio';
 import { decide } from '../engine/ai';
-import { CARD_INFO, cardName } from '../engine/cards';
+import { CARD_INFO, cardName, printedValue } from '../engine/cards';
 import { apply, pending, RuleError } from '../engine/game';
 import type { Action, Card, GameEvent, GameState, Pending, Player, Rank } from '../engine/types';
+import type { Achievement } from '../progress/achievements';
+import { STYLE_NAME } from '../progress/cast';
+import { dayKey, goalById, goalMet } from '../progress/daily';
+import { newMeta, stepMeta, stepProgress, type GameMeta, type Progress, type Segment } from '../progress/store';
 import type { ThemeSpec } from '../themes/themes';
 import { ARENA_EVENTS, type ArenaResume } from './Arena';
 import { BattleArena } from './HoloArena';
@@ -14,7 +18,9 @@ import { CardView } from './CardView';
 import { useCardFlip } from './flip';
 import { confetti } from './particles';
 import { clearSave, saveGame, speedFactor, type Prefs, type Stats } from './prefs';
+import { GameOver, type OverChoice } from './GameOver';
 import { SlapGame } from './SlapGame';
+import { reactionTo, type Remark } from './reactions';
 import { CoachBubble, JesterTip, newTipRanks, stopSpeaking, TutorialFinish, useTutorial, type FinishChoice } from './Coach';
 
 interface Props {
@@ -27,6 +33,12 @@ interface Props {
   onOpenLearn: () => void;
   onStats: (fn: (s: Stats) => Stats) => void;
   onPrefs: (fn: (p: Prefs) => Prefs) => void;
+  /** What this game is (daily, adventure...) and its record so far. */
+  initialMeta?: GameMeta;
+  progress: Progress;
+  onProgress: (p: Progress) => void;
+  /** A choice on the final screen other than going back to the menu. */
+  onOver?: (c: OverChoice, meta: GameMeta) => void;
   /** Run the Jester's guided tutorial on this (set-up) game. */
   tutorial?: boolean;
   /** Settings or the rules are open over the game: hold everything. */
@@ -36,9 +48,18 @@ interface Props {
 
 type Target = { playerId: number; slot: number };
 
-export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, paused = false, onTutorialChoice }: Props) {
+export function GameScreen({ initial, initialEvents, initialMeta, progress, onProgress, onOver, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, paused = false, onTutorialChoice }: Props) {
   const [state, setState] = useState(initial);
-  const [arena, setArena] = useState<{ script: GameEvent[]; resume: ArenaResume | null } | null>(null);
+  const [arena, setArena] = useState<(Segment & { key: number }) | null>(null);
+  const metaRef = useRef<GameMeta>(initialMeta ?? newMeta());
+  const [meta, setMeta] = useState(metaRef.current); // what may be shown: follows the committed state
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
+  const earned = useRef<Achievement[]>([]); // announced once the battle has played out
+  const [unlocks, setUnlocks] = useState<Achievement[]>([]);
+  const said = useRef<Remark | null>(null);
+  const [remark, setRemark] = useState<Remark | null>(null);
+  const replay = useRef<Segment[]>([]);
   const [arenaDocked, setArenaDocked] = useState(false);
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
@@ -103,6 +124,15 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       setVersion((v) => v + 1);
       setSelected([]);
       setZeroOn(false);
+      setMeta(metaRef.current);
+      if (earned.current.length) {
+        const fresh = earned.current;
+        earned.current = [];
+        sfx('achieve');
+        setUnlocks((q) => [...q, ...fresh]);
+      }
+      if (said.current) setRemark(said.current);
+      said.current = null;
     },
     [],
   );
@@ -128,30 +158,11 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       }
       tutRef.current.onEvents(r.events);
       if (!tutorial && prefs.jesterTips) {
-        const fresh = newTipRanks(r.events, prefs.seenTips, viewer, state.battle?.attackerId);
+        const fresh = newTipRanks(r.events, prefs.seenTips, viewer, state.battle?.attackerId, state.settings.off);
         if (fresh.length) {
           setTips((q) => [...q, ...fresh.filter((k) => !q.includes(k))]);
           onPrefs((p) => ({ ...p, seenTips: [...p.seenTips, ...fresh.filter((k) => !p.seenTips.includes(k))] }));
         }
-      }
-      // Save before the battle plays out, so reloading mid-animation can't take the move back.
-      if (!tutorial) {
-        if (r.state.phase === 'over') {
-          clearSave();
-          const won = r.state.winners.some((w) => r.state.players[w].isHuman);
-          const best = Math.max(...r.state.players.filter((p) => p.isHuman).map((p) => p.score), 0);
-          onStats((st) => ({ ...st, played: st.played + 1, won: st.won + (won ? 1 : 0), bestScore: Math.max(st.bestScore, best) }));
-        } else saveGame(r.state);
-      }
-      // table sounds
-      for (const e of r.events) {
-        if (e.type === 'draw') sfx('draw');
-        else if (e.type === 'placeFaceDown') sfx('place');
-        else if (e.type === 'rowShuffle') setTimeout(() => sfx('rowShuffle'), 200);
-        else if (e.type === 'discard') sfx('discard');
-        if (tutorial) continue;
-        if (e.type === 'war' && state.players[e.attackerId].isHuman) onStats((st) => ({ ...st, wars: st.wars + 1 }));
-        if (e.type === 'slap' && state.players[e.winnerId].isHuman) onStats((st) => ({ ...st, slaps: st.slaps + 1 }));
       }
       const script = r.events.filter((e) => ARENA_EVENTS.has(e.type));
       const meaningful = script.some((e) => e.type !== 'reshuffleDiscard');
@@ -163,13 +174,45 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         const defCard = script.some((e) => e.type === 'reveal') ? null : state.players[b.defenderId].row[b.slot];
         resume = { attackerId: b.attackerId, defenderId: b.defenderId, attackCard: b.attackCard, zeroCard: b.zeroCard, defCard };
       }
+      const segment: Segment | null = meaningful ? { script, resume, war: b?.isWar ? b.revealed.length : 0 } : null;
+      if (!tutorial) {
+        const before = metaRef.current;
+        const step = { prev: state, events: r.events, next: r.state, segment };
+        metaRef.current = stepMeta(before, step);
+        if (humans.length === 1) {
+          const { p, fresh } = stepProgress(progressRef.current, before, metaRef.current, step, dayKey());
+          progressRef.current = p;
+          onProgress(p);
+          earned.current.push(...fresh);
+        }
+        if (prefs.chatter) said.current = reactionTo(r.events, r.state);
+      }
+      // Save before the battle plays out, so reloading mid-animation can't take the move back.
+      if (!tutorial) {
+        if (r.state.phase === 'over') {
+          clearSave(metaRef.current.mode);
+          const won = r.state.winners.some((w) => r.state.players[w].isHuman);
+          const best = Math.max(...r.state.players.filter((p) => p.isHuman).map((p) => p.score), 0);
+          onStats((st) => ({ ...st, played: st.played + 1, won: st.won + (won ? 1 : 0), bestScore: Math.max(st.bestScore, best) }));
+        } else saveGame(r.state, metaRef.current);
+      }
+      // table sounds
+      for (const e of r.events) {
+        if (e.type === 'draw') sfx('draw');
+        else if (e.type === 'placeFaceDown') sfx('place');
+        else if (e.type === 'rowShuffle') setTimeout(() => sfx('rowShuffle'), 200);
+        else if (e.type === 'discard') sfx('discard');
+        if (tutorial) continue;
+        if (e.type === 'war' && state.players[e.attackerId].isHuman) onStats((st) => ({ ...st, wars: st.wars + 1 }));
+        if (e.type === 'slap' && state.players[e.winnerId].isHuman) onStats((st) => ({ ...st, slaps: st.slaps + 1 }));
+      }
       if (r.events.some((e) => e.type === 'reshuffleDiscard')) {
         setRiffle(true);
         setTimeout(() => setRiffle(false), 1300 * Math.max(speed, 0.4));
       }
-      if (meaningful && speed > 0) {
+      if (segment && speed > 0) {
         nextState.current = r.state;
-        setArena({ script, resume });
+        setArena({ ...segment, key: Date.now() });
       } else {
         if (meaningful) {
           const line = battleSummary(r.events, state.players);
@@ -178,16 +221,36 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         commit(r.state);
       }
     },
-    [state, speed, commit, onStats, onPrefs, tutorial, prefs.jesterTips, prefs.seenTips, viewer],
+    [state, speed, commit, onStats, onPrefs, tutorial, prefs.jesterTips, prefs.seenTips, prefs.chatter, viewer, humans.length, onProgress],
   );
 
   const arenaDone = useCallback(() => {
-    setArena(null);
+    const more = replay.current.shift();
+    setArena(more ? { ...more, key: Date.now() } : null);
     if (nextState.current) {
       commit(nextState.current);
       nextState.current = null;
     }
   }, [commit]);
+
+  // what a computer player says fades by itself; a battle or a menu ends it early
+  useEffect(() => {
+    if (!remark) return;
+    const t = setTimeout(() => setRemark(null), 3200);
+    return () => clearTimeout(t);
+  }, [remark]);
+  useEffect(() => {
+    if (!unlocks.length) return;
+    const t = setTimeout(() => setUnlocks((q) => q.slice(1)), 4200);
+    return () => clearTimeout(t);
+  }, [unlocks]);
+
+  const watchBest = () => {
+    const [first, ...rest] = meta.best;
+    if (!first) return;
+    replay.current = rest;
+    setArena({ ...first, key: Date.now() });
+  };
 
   // AI driver + hot-seat handoff
   useEffect(() => {
@@ -254,7 +317,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
     if (!lim || !tut.cardAllowed(c.id)) return;
     sfx('click');
     const pk = myTurnPend!.kind;
-    if ((pk === 'attack' || pk === 'war') && c.rank === '0' && selected.length === 1 && selected[0] !== c.id) {
+    if ((pk === 'attack' || pk === 'war') && c.rank === '0' && !powersOff.includes('0') && selected.length === 1 && selected[0] !== c.id) {
       const sel = me.hand.find((h) => h.id === selected[0]);
       if (sel && sel.rank !== '0') {
         setZeroOn((z) => !z);
@@ -270,7 +333,8 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
     if (lim === 1) setZeroOn(false);
   }
 
-  const zeroCard = me.hand.find((c) => c.rank === '0' && !selected.includes(c.id));
+  const powersOff = state.settings.off ?? [];
+  const zeroCard = powersOff.includes('0') ? undefined : me.hand.find((c) => c.rank === '0' && !selected.includes(c.id));
   const selCard = selected.length === 1 ? me.hand.find((c) => c.id === selected[0]) : undefined;
 
   const targetable = (t: Target): boolean => {
@@ -299,6 +363,8 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
 
   const isRevealed = (pid: number, slot: number) => !!battle && battle.defenderId === pid && battle.revealed.includes(slot) && state.phase === 'war';
 
+  const defenders = (['9', '10', 'JESTER', '6', 'J'] as Rank[]).filter((r) => !powersOff.includes(r)).map((r) => (r === 'JESTER' ? 'Jester' : r)).join(', ');
+  const goal = meta.mode === 'daily' && meta.goal ? goalById(meta.goal) : null;
   const prompt = renderPrompt();
 
   function renderPrompt() {
@@ -317,7 +383,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       case 'setupPlace':
         return (
           <>
-            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5).{tut.active ? '' : ' Tip: 9, 10, Jester, 6 and J defend well.'}</span>
+            <span>Choose <b>5 cards</b> to place <b>face down</b> as your defense ({selected.length}/5).{tut.active || !defenders ? '' : ` Good hidden cards: ${defenders}`}</span>
             <button className="btn primary" disabled={selected.length !== 5} onClick={() => dispatch({ type: 'setupPlace', playerId: viewer, cardIds: selected })}>Place face down</button>
             {autoBtn}
           </>
@@ -330,7 +396,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
               {p.kind === 'war' ? <b className="warn">WAR! </b> : null}
               {selCard ? (
                 <>
-                  <b>{cardName(selCard)}</b> — {CARD_INFO[selCard.rank].short} {zeroOn && <b className="hero"> + Zero to Hero!</b>} Now click {p.kind === 'war' ? "one of the defender's highlighted cards" : "an opponent's face‑down card"}.
+                  <b>{cardName(selCard)}</b> — {powersOff.includes(selCard.rank) ? `Power off in this game: fights as a plain ${printedValue(selCard.rank)}.` : CARD_INFO[selCard.rank].short} {zeroOn && <b className="hero"> + Zero to Hero!</b>} Now click {p.kind === 'war' ? "one of the defender's highlighted cards" : "an opponent's face‑down card"}.
                 </>
               ) : (
                 <>Select a card from your hand to {p.kind === 'war' ? 'continue the war' : 'attack with'} (keys 1–5).</>
@@ -386,7 +452,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
   const target = state.settings.target === 'deck' ? 'until cards are gone' : `first to ${state.settings.target}`;
 
   return (
-    <div className={`game ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''} ${arena && arenaDocked ? 'arena-on' : ''}`} ref={rootRef}>
+    <div className={`game ${goal ? 'with-goal' : ''} ${opponents.length > 5 ? 'many' : ''} ${opponents.length > 8 ? 'crowd' : ''} ${arena && arenaDocked ? 'arena-on' : ''}`} ref={rootRef}>
       <header className="topbar">
         <button className="icon-btn" onClick={() => setMenuOpen(true)} title="Menu (Esc)">☰</button>
         <div className="scoreboard">
@@ -401,6 +467,11 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
         <button className="log-toggle" onClick={() => setLogOpen((o) => !o)} aria-expanded={logOpen}>{logOpen ? 'Log ▴' : 'Log ▾'}</button>
       </header>
 
+      {goal && (
+        <div className={`goal-bar ${goalMet(goal, meta.tally, state) ? 'done' : ''}`}>
+          {goalMet(goal, meta.tally, state) ? <b>★ Daily goal complete!</b> : <><b>Today's goal:</b> {goal.text}{goal.need > 1 && ` (${Math.min(goal.have(meta.tally, state), goal.need)}/${goal.need})`}</>}
+        </div>
+      )}
       <section className="opponents">
         {opponents.map((p) => (
           <Seat key={p.id} p={p} current={p.id === state.current} defending={battle?.defenderId === p.id}
@@ -408,6 +479,7 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
             onSlot={(slot) => clickTarget({ playerId: p.id, slot })}
             revealed={(slot) => isRevealed(p.id, slot)}
             showHand={!dealing}
+            remark={!arena && remark?.pid === p.id ? remark.text : null}
           />
         ))}
       </section>
@@ -470,8 +542,14 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       </aside>
 
       {toast && <div className="toast">{toast}</div>}
+      {unlocks[0] && !arena && (
+        <div className="unlock panel" role="status" onClick={() => setUnlocks((q) => q.slice(1))}>
+          <span className="unlock-icon">{unlocks[0].icon}</span>
+          <div><b>Achievement: {unlocks[0].name}</b><p>{unlocks[0].text}{unlocks[0].back && '. New card back unlocked!'}</p></div>
+        </div>
+      )}
 
-      {arena && <BattleArena script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={Math.max(speed, 0.05)} onDone={arenaDone} initialWar={battle?.isWar ? battle.revealed.length : 0} />}
+      {arena && <BattleArena key={arena.key} script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={speed || (state.phase === 'over' ? 1 : 0.05)} onDone={arenaDone} initialWar={arena.war} />}
 
       {!arena && pend.kind === 'slap' && (
         <SlapGame setup={pend.setup} players={state.players} speed={speed} paused={paused || menuOpen || handoff !== null} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
@@ -500,7 +578,8 @@ export function GameScreen({ initial, initialEvents, prefs, theme, onExit, onOpe
       )}
 
       {state.phase === 'over' && !arena && (
-        <GameOver state={state} onExit={() => { if (!tutorial) clearSave(); onExit(); }} />
+        <GameOver state={state} meta={meta} progress={progress} onReplay={!tutorial && meta.best.length ? watchBest : undefined}
+          onChoose={(c) => { if (!tutorial) clearSave(meta.mode); if (c === 'menu' || !onOver) onExit(); else onOver(c, meta); }} />
       )}
 
       {tut.bubble && !menuOpen && (
@@ -539,15 +618,16 @@ function verb(kind: Pending['kind']): string {
   return { setupPlace: 'placing face-down cards', attack: 'choosing an attack', redirect: 'choosing a redirect', redirectReplace: 'deciding on their 6', slap: 'slapping', kingSwing: 'swinging', war: 'fighting a war', place: 'placing cards', discardDown: 'discarding', over: '' }[kind];
 }
 
-function Seat({ p, current, defending, isTargetable, onSlot, revealed, showHand }: {
-  p: Player; current: boolean; defending: boolean; isTargetable: (slot: number) => boolean; onSlot: (slot: number) => void; revealed: (slot: number) => boolean; showHand: boolean;
+function Seat({ p, current, defending, isTargetable, onSlot, revealed, showHand, remark }: {
+  p: Player; current: boolean; defending: boolean; isTargetable: (slot: number) => boolean; onSlot: (slot: number) => void; revealed: (slot: number) => boolean; showHand: boolean; remark: string | null;
 }) {
   return (
     <div className={`seat ${current ? 'current' : ''} ${defending ? 'defending' : ''}`} data-seat-pid={p.id}>
       <div className="seat-head">
-        <span className="seat-name">{p.name}{p.isHuman ? ' 👤' : ''}</span>
+        <span className="seat-name" title={p.style && STYLE_NAME[p.style]}>{p.name}{p.isHuman ? ' 👤' : ''}</span>
         <span className="seat-score">{p.score}</span>
       </div>
+      {remark && <div className="remark" role="status">{remark}</div>}
       <div className="seat-hand">
         {showHand && p.hand.map((c) => <CardView key={c.id} card={c} faceUp={false} size="xs" />)}
       </div>
@@ -561,24 +641,6 @@ function Seat({ p, current, defending, isTargetable, onSlot, revealed, showHand 
             )}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function GameOver({ state, onExit }: { state: GameState; onExit: () => void }) {
-  const humanWon = state.winners.some((w) => state.players[w].isHuman);
-  const ranked = state.players.slice().sort((a, b) => b.score - a.score);
-  return (
-    <div className={`overlay gameover ${humanWon ? 'won' : 'lost'}`}>
-      <div className="panel">
-        <div className="trophy">{humanWon ? '🏆' : '🂠'}</div>
-        <h1>{humanWon ? 'Victory!' : 'Defeat'}</h1>
-        <p>{youText(`${state.winners.map((w) => state.players[w].name).join(' & ')} win${state.winners.length > 1 ? '' : 's'} the game.`)}</p>
-        <ol className="final-scores">
-          {ranked.map((p) => <li key={p.id} className={state.winners.includes(p.id) ? 'w' : ''}><span>{p.name}</span><b>{p.score}</b></li>)}
-        </ol>
-        <button className="btn primary big" onClick={onExit}>Back to menu</button>
       </div>
     </div>
   );

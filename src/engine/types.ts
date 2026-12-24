@@ -12,10 +12,21 @@ export interface Card {
 }
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
-export type WinTarget = 100 | 200 | 300 | 'deck';
+export type WinTarget = 50 | 75 | 100 | 200 | 300 | 'deck';
 export type ValueMode = 'true' | 'fives';
 export type CountMode = 'opponent' | 'all';
 export type LossRule = 'keep' | 'discard';
+/** How a computer player likes to play (weights in styles.ts). */
+export type BotStyle = 'bold' | 'sneaky' | 'careful' | 'wild' | 'grudge';
+
+/** One computer opponent. Without it, opponents get a stock name and no personality. */
+export interface BotSpec {
+  name: string;
+  style: BotStyle;
+  difficulty?: Difficulty;
+  /** Points this opponent starts with. */
+  headStart?: number;
+}
 
 export interface Settings {
   playerCount: number; // 2..12
@@ -30,6 +41,10 @@ export interface Settings {
   seed: number;
   /** Tutorial only: card ids to put on top of the shuffled pile, in dealing order (first id is dealt first). */
   preset?: string[];
+  /** House rules: cards whose special power is off, so they fight as plain numbers. */
+  off?: Rank[];
+  /** The computer players, in seat order after the humans. */
+  bots?: BotSpec[];
 }
 
 export interface Player {
@@ -40,6 +55,9 @@ export interface Player {
   hand: Card[];
   row: (Card | null)[]; // 5 face-down slots
   score: number;
+  style?: BotStyle;
+  /** The last player to attack this one (only tracked for players with a style). */
+  grudge?: number;
   /** Setup done (placed face-down cards). */
   ready: boolean;
 }

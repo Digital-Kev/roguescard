@@ -87,6 +87,14 @@ Verified 2026-12-11: 26 rule/fuzz tests (2,000+ seeded computer-only games, 2–
 - ☑ Captions, and buttons that jump to each part; the music stays silent while it plays
 - ☐ Watch it on a real iPad
 
+## Phase 13 — More ways to play
+- ☑ Quick game, house rules (powers on/off), large text, four suit colours
+- ☑ 12 opponents with 5 personalities and comments after battles
+- ☑ Daily challenge with streak and calendar; 22 achievements; 10 card backs
+- ☑ Adventure: 8 tables and a boss; replay of the best battle
+- ☐ Online play with friends (needs a Cloudflare account)
+- ☐ Android app, then iPhone and iPad (needs a Mac)
+
 ## Known follow-ups
 - Main JS bundle is ~590 kB (Tone.js); could lazy-load audio.
 - Online multiplayer (see Later).
