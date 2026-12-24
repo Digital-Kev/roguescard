@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tables": "rolldown server/dev.ts --format esm --platform node -o node_modules/.tmp/tables.mjs && node node_modules/.tmp/tables.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

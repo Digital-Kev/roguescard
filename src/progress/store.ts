@@ -26,7 +26,7 @@ export interface Progress {
 
 export const NEW_PROGRESS: Progress = { got: {}, wins: 0, slaps: 0, cards: [], days: {}, lastDay: '', streak: 0, bestStreak: 0, stage: 0, losses: 0, back: '' };
 
-export type Mode = 'normal' | 'daily' | 'adventure';
+export type Mode = 'normal' | 'daily' | 'adventure' | 'online';
 
 /** One uninterrupted piece of a battle, as the battle screen plays it. */
 export interface Segment {

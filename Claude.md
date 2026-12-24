@@ -26,17 +26,20 @@ npm run build      # tsc -b && vite build
 | `src/engine/battle.ts` | Resolves one clash between two cards |
 | `src/engine/game.ts` | `createGame`, `apply(state, action) → { state, events }`, `pending(state)` |
 | `src/engine/ai.ts` | Computer players: answer any pending decision |
+| `src/engine/styles.ts` | Computer personalities (weights used by `ai.ts`) |
 | `src/engine/*.test.ts` | Rule tests + seeded fuzz harness |
 | `src/themes/` | 20 `ThemeSpec` entries (data) + theme CSS |
 | `src/audio/` | Tone.js music presets per theme + sound effects per event; `jester/` holds the recorded tutorial voice |
 | `src/holo/` | 3D glass hologram battles (WebGL2): fighters, looks per theme, script → timed battle |
 | `src/flat/` | Battles without 3D: each card's flat attack, guard and drawings (played by `src/ui/FlatArena.tsx`) |
+| `src/progress/` | Daily challenge, adventure, achievements, card backs, the cast of opponents, and what a game has recorded (`tally.ts`). Pure; reads `GameEvent`s |
 | `src/ui/` | React screens, board, hologram arena, slap minigame, docs screens |
 
 ## Rules of the road
 - **Engine/UI boundary**: the UI only calls `apply()` and reads `pending()`. Every visual and sound reacts to `GameEvent`s. Never put rule logic in components.
 - **Randomness**: only through the seeded RNG stored in state (`rng.ts`). The fuzz harness depends on runs being reproducible.
 - **Rule changes**: update `Spec.md` in the same change, plus a rule test. The priority order is edited in `priority.ts` only.
+- **Old games stay the same**: `golden.test.ts` proves that games without newer options play out exactly as before. New `Settings` fields must be optional.
 - **Card conservation**: the fuzz test asserts the total card count never changes. Any new move must keep that true.
 - **Themes are data**: add a theme by adding a `ThemeSpec` entry and CSS block, not new components. All themes must be original (no copying branded decks).
 - **Animations** read the speed setting and honor `prefers-reduced-motion` (it picks the default speed and stops decorative loops; the user's Speed setting wins). "Instant" must skip all of them.

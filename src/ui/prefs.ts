@@ -23,6 +23,8 @@ export interface Prefs {
   seenTips: string[];
   /** The first-launch tutorial offer was answered. */
   tutorialOffered: boolean;
+  /** Name shown to friends at an online table. */
+  playerName: string;
   /** Larger text and card numbers. */
   bigText: boolean;
   /** A different colour for each suit. */
@@ -65,6 +67,7 @@ export const DEFAULT_PREFS: Prefs = {
   // Reduced-motion users start on Instant; the Settings choice wins after that.
   speed: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'normal',
   battles3d: true,
+  playerName: '',
   bigText: false,
   fourColours: false,
   chatter: true,
@@ -136,6 +139,19 @@ export function clearSave(mode: Mode = 'normal') {
     localStorage.removeItem(`${saveKey(mode)}.meta`);
   } catch {
     /* nothing was saved */
+  }
+}
+
+/** A random secret that lets this device return to its seat at an online table. It says nothing about the player. */
+export function deviceToken(): string {
+  const key = `${ROOT}.device.v1`;
+  const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const t = localStorage.getItem(key) ?? fresh();
+    localStorage.setItem(key, t);
+    return t;
+  } catch {
+    return fresh();
   }
 }
 

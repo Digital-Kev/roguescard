@@ -7,8 +7,8 @@ import { liveStreak, type GameMeta, type Progress } from '../progress/store';
 
 export type OverChoice = 'menu' | 'again' | 'next' | 'map';
 
-export function GameOver({ state, meta, progress, onReplay, onChoose }: {
-  state: GameState; meta: GameMeta; progress: Progress; onReplay?: () => void; onChoose: (c: OverChoice) => void;
+export function GameOver({ state, meta, progress, onReplay, onChoose, host }: {
+  state: GameState; meta: GameMeta; progress: Progress; onReplay?: () => void; /** Online: may this player deal again? */ host?: boolean; onChoose: (c: OverChoice) => void;
 }) {
   const humanWon = state.winners.some((w) => state.players[w].isHuman);
   const ranked = state.players.slice().sort((a, b) => b.score - a.score);
@@ -42,7 +42,9 @@ export function GameOver({ state, meta, progress, onReplay, onChoose }: {
         {meta.mode === 'daily' && !day && <button className="btn primary big" onClick={() => onChoose('again')}>Try again</button>}
         {onReplay && <button className="btn big" onClick={onReplay}>▶ Watch the best battle</button>}
         {stage && <button className="btn big" onClick={() => onChoose('map')}>Adventure map</button>}
-        <button className="btn big" onClick={() => onChoose('menu')}>Back to menu</button>
+        {meta.mode === 'online' && host && <button className="btn primary big" onClick={() => onChoose('again')}>Deal another game</button>}
+        {meta.mode === 'online' && !host && <p className="muted">The host can deal another game.</p>}
+        <button className="btn big" onClick={() => onChoose('menu')}>{meta.mode === 'online' ? 'Back to the table' : 'Back to menu'}</button>
       </div>
     </div>
   );

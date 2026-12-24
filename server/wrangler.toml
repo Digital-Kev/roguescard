@@ -1,0 +1,15 @@
+name = "roguescard-tables"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Where the game may be played from: the live site, and the Android and iOS apps.
+ORIGINS = "https://digital-kev.github.io https://appassets.androidplatform.net capacitor://localhost"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomServer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomServer"]

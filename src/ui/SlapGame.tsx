@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { youText } from '../engine/text';
 import { sfx } from '../audio/audio';
 import type { Card, Player, SlapSetup } from '../engine/types';
+import type { SlapReport } from '../online/protocol';
 import { CardView } from './CardView';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   speed: number;
   /** A menu is open: cards, reactions and slaps all wait. */
   paused?: boolean;
+  /** Online: this device only reports its own slap (seat `me`); the server decides. */
+  online?: { me: number; report: (r: SlapReport) => void };
   onResult: (winnerId: number, falseSlap: boolean) => void;
 }
 
@@ -19,7 +22,7 @@ const REACT = { easy: 1500, normal: 1100, hard: 800 };
 /** Time before the first pair flips, so everyone is ready. */
 const READY_MS = 1800;
 
-export function SlapGame({ setup, players, speed, paused = false, onResult }: Props) {
+export function SlapGame({ setup, players, speed, paused = false, online, onResult }: Props) {
   const a = players[setup.attackerId];
   const d = players[setup.defenderId];
   const [idx, setIdx] = useState(-1);
@@ -49,8 +52,20 @@ export function SlapGame({ setup, players, speed, paused = false, onResult }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winner, paused]);
 
+  const [sent, setSent] = useState(false);
+  const send = (early: boolean, ms: number) => {
+    done.current = true;
+    setSent(true);
+    online!.report({ early, at: idx, ms });
+  };
   const slapBy = (pid: number) => {
     if (done.current || paused || idx < 0) return;
+    if (online) {
+      if (pid !== online.me) return;
+      setHand(pid === a.id ? 'a' : 'd');
+      sfx('slap');
+      return send(!triggerShown, performance.now() - startedAt.current);
+    }
     const other = pid === a.id ? d.id : a.id;
     if (!triggerShown) decide(other, true);
     else decide(pid, false);
@@ -71,6 +86,11 @@ export function SlapGame({ setup, players, speed, paused = false, onResult }: Pr
   useEffect(() => {
     if (!triggerShown || winner || paused) return;
     startedAt.current = performance.now();
+    if (online) {
+      if (online.me !== a.id && online.me !== d.id) return;
+      const t = window.setTimeout(() => !done.current && send(false, 60_000), 6000); // never slapped
+      return () => clearTimeout(t);
+    }
     const timers: number[] = [];
     for (const p of [a, d]) {
       if (p.isHuman) continue;
@@ -104,11 +124,11 @@ export function SlapGame({ setup, players, speed, paused = false, onResult }: Pr
   const zone = (p: Player, side: 'a' | 'd') => (
     <button
       className={`slap-zone z-${side} ${p.isHuman ? 'human' : 'ai'} ${hand === side ? 'slapped' : ''}`}
-      disabled={!p.isHuman || !!winner}
+      disabled={!p.isHuman || !!winner || sent}
       onPointerDown={() => p.isHuman && slapBy(p.id)}
     >
       <div className="slap-name">{p.name}</div>
-      <div className="slap-hint">{p.isHuman ? (twoHumans ? (side === 'a' ? 'Key A / tap here' : 'Key L / tap here') : 'SPACE / tap to SLAP') : `CPU (${p.difficulty})`}</div>
+      <div className="slap-hint">{p.isHuman ? (twoHumans ? (side === 'a' ? 'Key A / tap here' : 'Key L / tap here') : 'SPACE / tap to SLAP') : online ? 'Watching closely…' : `CPU (${p.difficulty})`}</div>
     </button>
   );
 
@@ -134,6 +154,8 @@ export function SlapGame({ setup, players, speed, paused = false, onResult }: Pr
       <div className="slap-status">
         {winner ? (
           <b className="slap-win">{youText(`${players[winner.id].name} wins the slap`)}{winner.falseSlap ? ' — false slap by the other player!' : '!'}</b>
+        ) : sent ? (
+          <span>Comparing reaction times…</span>
         ) : triggerShown ? (
           <b className="slap-now">SLAP NOW!</b>
         ) : idx < 0 ? (

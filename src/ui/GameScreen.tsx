@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { youText } from '../engine/text';
 import { sfx, setMusic } from '../audio/audio';
 import { decide } from '../engine/ai';
@@ -9,6 +9,7 @@ import type { Achievement } from '../progress/achievements';
 import { STYLE_NAME } from '../progress/cast';
 import { dayKey, goalById, goalMet } from '../progress/daily';
 import { newMeta, stepMeta, stepProgress, type GameMeta, type Progress, type Segment } from '../progress/store';
+import type { TableLink } from '../online/link';
 import type { ThemeSpec } from '../themes/themes';
 import { ARENA_EVENTS, type ArenaResume } from './Arena';
 import { BattleArena } from './HoloArena';
@@ -43,12 +44,17 @@ interface Props {
   tutorial?: boolean;
   /** Settings or the rules are open over the game: hold everything. */
   paused?: boolean;
+  /** An online table: moves go to the server, and what happened comes back from it. */
+  remote?: TableLink;
   onTutorialChoice?: (c: Exclude<FinishChoice, 'keep'>) => void;
 }
 
+const noNews = () => () => {};
+const zero = () => 0;
+
 type Target = { playerId: number; slot: number };
 
-export function GameScreen({ initial, initialEvents, initialMeta, progress, onProgress, onOver, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, paused = false, onTutorialChoice }: Props) {
+export function GameScreen({ initial, initialEvents, initialMeta, progress, onProgress, onOver, prefs, theme, onExit, onOpenSettings, onOpenLearn, onStats, onPrefs, tutorial = false, paused = false, remote, onTutorialChoice }: Props) {
   const [state, setState] = useState(initial);
   const [arena, setArena] = useState<(Segment & { key: number }) | null>(null);
   const metaRef = useRef<GameMeta>(initialMeta ?? newMeta());
@@ -137,25 +143,9 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
     [],
   );
 
-  const dispatch = useCallback(
-    (action: Action) => {
-      if (nextState.current) return; // a battle animation is playing; its result isn't committed yet
-      const actor = 'playerId' in action ? action.playerId : null;
-      if (actor !== null && state.players[actor].isHuman && !tutRef.current.actionAllowed(action)) {
-        sfx('error');
-        return;
-      }
-      let r: { state: GameState; events: GameEvent[] };
-      try {
-        r = apply(state, action);
-      } catch (e) {
-        if (e instanceof RuleError) {
-          sfx('error');
-          showToast(e.message);
-          return;
-        }
-        throw e;
-      }
+  /** Plays out what a move did: records, sounds, the battle, then the new table. */
+  const absorb = useCallback(
+    (r: { state: GameState; events: GameEvent[] }) => {
       tutRef.current.onEvents(r.events);
       if (!tutorial && prefs.jesterTips) {
         const fresh = newTipRanks(r.events, prefs.seenTips, viewer, state.battle?.attackerId, state.settings.off);
@@ -179,7 +169,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
         const before = metaRef.current;
         const step = { prev: state, events: r.events, next: r.state, segment };
         metaRef.current = stepMeta(before, step);
-        if (humans.length === 1) {
+        if (humans.length === 1 && !remote) {
           const { p, fresh } = stepProgress(progressRef.current, before, metaRef.current, step, dayKey());
           progressRef.current = p;
           onProgress(p);
@@ -188,7 +178,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
         if (prefs.chatter) said.current = reactionTo(r.events, r.state);
       }
       // Save before the battle plays out, so reloading mid-animation can't take the move back.
-      if (!tutorial) {
+      if (!tutorial && !remote) {
         if (r.state.phase === 'over') {
           clearSave(metaRef.current.mode);
           const won = r.state.winners.some((w) => r.state.players[w].isHuman);
@@ -221,7 +211,38 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
         commit(r.state);
       }
     },
-    [state, speed, commit, onStats, onPrefs, tutorial, prefs.jesterTips, prefs.seenTips, prefs.chatter, viewer, humans.length, onProgress],
+    [state, speed, commit, onStats, onPrefs, tutorial, prefs.jesterTips, prefs.seenTips, prefs.chatter, viewer, humans.length, onProgress, remote],
+  );
+
+  const [waiting, setWaiting] = useState(false); // online: a move was sent and not answered yet
+  const dispatch = useCallback(
+    (action: Action) => {
+      if (nextState.current) return; // a battle animation is playing; its result isn't committed yet
+      const actor = 'playerId' in action ? action.playerId : null;
+      if (actor !== null && state.players[actor].isHuman && !tutRef.current.actionAllowed(action)) {
+        sfx('error');
+        return;
+      }
+      if (remote) {
+        if (waiting) return;
+        setWaiting(true);
+        remote.send({ t: 'act', action });
+        return;
+      }
+      let r: { state: GameState; events: GameEvent[] };
+      try {
+        r = apply(state, action);
+      } catch (e) {
+        if (e instanceof RuleError) {
+          sfx('error');
+          showToast(e.message);
+          return;
+        }
+        throw e;
+      }
+      absorb(r);
+    },
+    [state, absorb, remote, waiting],
   );
 
   const arenaDone = useCallback(() => {
@@ -252,10 +273,40 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
     setArena({ ...first, key: Date.now() });
   };
 
+  // online: play what the server sent, one move at a time
+  const news = useSyncExternalStore(remote?.subscribe ?? noNews, remote?.snapshot ?? zero);
+  useEffect(() => {
+    if (!remote || dealing) return;
+    const next = remote.inbox[0];
+    if (!next) return;
+    if (next.sync) {
+      remote.inbox.shift();
+      replay.current = [];
+      nextState.current = null;
+      setArena(null);
+      setWaiting(false);
+      commit(next.state);
+      return;
+    }
+    if (arena || tips.length > 0) return;
+    const t = setTimeout(() => {
+      remote.inbox.shift();
+      setWaiting(false);
+      absorb(next);
+    }, next.events.some((e) => e.type === 'attack') ? 350 : 120);
+    return () => clearTimeout(t);
+  }, [remote, news, state, arena, dealing, tips.length, absorb, commit]);
+  const notice = remote?.notice;
+  useEffect(() => {
+    if (!notice || Date.now() - notice.key > 3000) return;
+    setWaiting(false);
+    showToast(notice.text);
+  }, [notice]);
+
   // AI driver + hot-seat handoff
   useEffect(() => {
     if (arena || dealing || menuOpen || paused || handoff !== null || tips.length > 0) return; // a Jester tip waits for "Got it"
-    if (pend.kind === 'over' || pend.kind === 'slap') return;
+    if (remote || pend.kind === 'over' || pend.kind === 'slap') return;
     const p = state.players[pend.playerId];
     if (p.isHuman) {
       if (hotSeat && p.id !== viewer) setHandoff(p.id);
@@ -270,7 +321,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
       if (a) dispatch(a);
     }, delay);
     return () => clearTimeout(t);
-  }, [state, pend, arena, dealing, menuOpen, paused, handoff, hotSeat, viewer, speed, dispatch, tut.stepKey, tips.length]);
+  }, [state, pend, arena, dealing, menuOpen, paused, handoff, hotSeat, viewer, speed, dispatch, tut.stepKey, tips.length, remote]);
 
   // game over effects (stats are recorded when the last move is made)
   useEffect(() => {
@@ -298,7 +349,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
   });
 
   const me = state.players[viewer];
-  const myTurnPend = !arena && !dealing && pend.kind !== 'over' && 'playerId' in pend && pend.playerId === viewer && handoff === null ? pend : null;
+  const myTurnPend = !waiting && !arena && !dealing && pend.kind !== 'over' && 'playerId' in pend && pend.playerId === viewer && handoff === null ? pend : null;
   const battle = state.battle;
 
   // ----- interaction rules -----
@@ -541,6 +592,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
         {logOpen && <ul>{state.log.slice(-14).map((l, i) => <li key={i}>{l}</li>)}</ul>}
       </aside>
 
+      {remote?.status === 'lost' && <div className="lost-line" role="status">Connection lost. Trying again…</div>}
       {toast && <div className="toast">{toast}</div>}
       {unlocks[0] && !arena && (
         <div className="unlock panel" role="status" onClick={() => setUnlocks((q) => q.slice(1))}>
@@ -552,7 +604,7 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
       {arena && <BattleArena key={arena.key} script={arena.script} resume={arena.resume} onDocked={setArenaDocked} names={state.players.map((p) => p.name)} speed={speed || (state.phase === 'over' ? 1 : 0.05)} onDone={arenaDone} initialWar={arena.war} />}
 
       {!arena && pend.kind === 'slap' && (
-        <SlapGame setup={pend.setup} players={state.players} speed={speed} paused={paused || menuOpen || handoff !== null} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
+        <SlapGame setup={pend.setup} players={state.players} speed={speed} paused={!remote && (paused || menuOpen || handoff !== null)} online={remote && { me: viewer, report: (report) => remote.send({ t: 'slap', report }) }} onResult={(winnerId, falseSlap) => dispatch({ type: 'slapResult', winnerId, falseSlap })} />
       )}
 
       {handoff !== null && !dealing && (
@@ -572,14 +624,14 @@ export function GameScreen({ initial, initialEvents, initialMeta, progress, onPr
             <button className="btn primary big" onClick={() => setMenuOpen(false)}>Resume</button>
             <button className="btn big" onClick={() => { setMenuOpen(false); onOpenSettings(); }}>Settings</button>
             <button className="btn big" onClick={() => { setMenuOpen(false); onOpenLearn(); }}>Rules & cards</button>
-            <button className="btn big" onClick={onExit}>{tutorial ? 'Quit the tutorial' : 'Save & quit to menu'}</button>
+            <button className="btn big" onClick={onExit}>{tutorial ? 'Quit the tutorial' : remote ? 'Leave the table' : 'Save & quit to menu'}</button>
           </div>
         </div>
       )}
 
       {state.phase === 'over' && !arena && (
-        <GameOver state={state} meta={meta} progress={progress} onReplay={!tutorial && meta.best.length ? watchBest : undefined}
-          onChoose={(c) => { if (!tutorial) clearSave(meta.mode); if (c === 'menu' || !onOver) onExit(); else onOver(c, meta); }} />
+        <GameOver host={remote?.room?.you === remote?.room?.host} state={state} meta={meta} progress={progress} onReplay={!tutorial && meta.best.length ? watchBest : undefined}
+          onChoose={(c) => { if (!tutorial && !remote) clearSave(meta.mode); if (c === 'menu' || !onOver) onExit(); else onOver(c, meta); }} />
       )}
 
       {tut.bubble && !menuOpen && (

@@ -14,6 +14,8 @@ import { BattleArena } from './HoloArena';
 import { CardView } from './CardView';
 import { Explainer } from './Explainer';
 import { Battles3dCtx, ThemeCtx } from './themeCtx';
+import { SIMPLE_OFF } from './houseRules';
+import { TABLES_URL } from '../online/link';
 import { JesterHolo } from './JesterHolo';
 import logoUrl from '../assets/logo.svg';
 import { demoScript, DEMO_NAMES } from './demo';
@@ -23,7 +25,7 @@ import { TEST_LABEL, type Prefs, type Speed, type Stats } from './prefs';
 export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery, onSettings, onTutorial, offerTutorial, onSkipOffer, onQuick, onOpen, progress }: {
   canResume: boolean; stats: Stats; onResume: () => void; onNew: () => void; onLearn: () => void; onGallery: () => void; onSettings: () => void;
   onTutorial: () => void; offerTutorial: boolean; onSkipOffer: () => void;
-  onQuick: () => void; onOpen: (s: 'daily' | 'adventure' | 'trophies') => void; progress: Progress;
+  onQuick: () => void; onOpen: (s: 'online' | 'daily' | 'adventure' | 'trophies') => void; progress: Progress;
 }) {
   const today = dayKey();
   const streak = liveStreak(progress, today);
@@ -45,6 +47,7 @@ export function MainMenu({ canResume, stats, onResume, onNew, onLearn, onGallery
       <div className="menu-buttons">
         {canResume && <button className="btn primary big" onClick={onResume}>Continue game</button>}
         <button className={`btn ${canResume ? '' : 'primary'} big`} onClick={onNew}>New game</button>
+        {TABLES_URL && <button className="btn big" onClick={() => onOpen('online')}>Play with friends online</button>}
         <div className="menu-grid">
           <button className="btn tile" onClick={onQuick}><b>⚡ Quick game</b><small>About 5 minutes</small></button>
           <button className="btn tile" onClick={() => onOpen('daily')}><b>📅 Daily challenge</b><small>{progress.days[today] ? `Done today ★${streak > 1 ? ` · ${streak} in a row` : ''}` : streak > 0 ? `Keep your streak of ${streak}` : 'One deal, one goal'}</small></button>
@@ -157,8 +160,6 @@ export function NewGame({ initial, onStart, onBack }: { initial: Settings; onSta
   );
 }
 
-/** Fewer surprises for younger players: big numbers, dice and the 9 and 10 stay. */
-const SIMPLE_OFF: Rank[] = ['Q', 'J', '7', '6', '5', '4', '3', '0', '00'];
 const sameRanks = (a: Rank[], b: Rank[]) => a.length === b.length && a.every((r) => b.includes(r));
 
 /** `group`: several buttons or inputs. A <label> there would pass a tap on the text to the first one. */

@@ -9,3 +9,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Play without internet. The Android and iOS apps carry their own files and don't need this.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext && location.hostname !== 'appassets.androidplatform.net') {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
